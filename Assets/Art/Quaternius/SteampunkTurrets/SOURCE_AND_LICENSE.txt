@@ -1,0 +1,6 @@
+Quaternius — Steampunk Turret Pack
+Source: https://quaternius.com/packs/turretpack.html
+Mirror: https://huggingface.co/datasets/codepawl/quaternius-glb
+License: CC0 1.0 (public domain)
+Used models: Cannon_1 (Standard), GearCannon_2 (Missile), Laser_Doble (Laser).
+The GLB parts were converted to OBJ for Unity's built-in model importer.

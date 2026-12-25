@@ -1,0 +1,21 @@
+Quaternius - Cute Animated Monsters Pack (August 2020)
+
+Models used in this project:
+  Enemy1 - Cyclops.fbx + Cyclops_Texture.png
+  Enemy2 - Cactus.fbx + Cactus_Texture.png
+  Enemy3 - Mushroom.fbx + Mushroom_Texture.png
+  Enemy4 - Demon.fbx + Demon_Texture.png
+
+Author: Quaternius
+Pack page: https://quaternius.com/packs/cutemonsters.html
+File mirror used: https://github.com/oosawak/cc0-monsters
+
+License: CC0 1.0 Universal (Public Domain Dedication).
+The pack is listed as CC0 by the author's community listings, including:
+  https://gdevelop.io/asset-store/free/3d-cute-monsters-3d-cute-monsters
+  https://huggingface.co/datasets/codepawl/quaternius-glb
+License text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+The files in this folder are kept unchanged from the pack, except for copying
+them out of the original archive. PackPreview.jpg was copied from the same
+archive and is included only as a visual reference.

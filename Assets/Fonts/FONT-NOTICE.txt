@@ -1,0 +1,3 @@
+Noto Sans SC Bold (NotoSansSC-Bold.otf)
+Used for the Chinese menu and level-select labels.
+License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)

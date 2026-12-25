@@ -1,0 +1,428 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac70665c16b7df94a82f0decdcba17b5, type: 3}
+  m_Name: HeroDefenseContent
+  m_EditorClassIdentifier: 
+  startingMoney: 350
+  firstWaveDelay: 25
+  prepDuration: 15
+  prepHealPerSecond: 0.02
+  salaryInterval: 20
+  salaryAmount: 20
+  meleeBlockRange: 1.5
+  retreatRefundPercent: 80
+  retreatCooldown: 8
+  cavalrySplashRadius: 2.2
+  cavalrySplashFactor: 0.5
+  cleaveSecondaryFactor: 0.5
+  heroList:
+  - kind: 0
+    displayName: "\u76FE\u536B"
+    glyph: "\u76FE"
+    tagline: "\u8FD1\u6218 \xB7 \u51CF\u4F24"
+    specialText: "\u627F\u53D7\u4F24\u5BB3\u51CF\u5C11 20% \u2192 30%\u3002\u7AD9\u5728\u77F3\u8DEF\u683C\u65F6\u963B\u6321\u654C\u4EBA\u3002"
+    accent: {r: 0.43529412, g: 0.68235296, b: 0.8392157, a: 1}
+    role: 0
+    prefab: {fileID: 6429278066145069250, guid: 36cc23e7024da4349bc78fc680d7d418, type: 3}
+    cost: 120
+    upgradeCost: 140
+    maxHp: 3002000048030000
+    power:
+    - 26
+    - 40
+    interval:
+    - 1.1
+    - 1.1
+    range:
+    - 3
+    - 3.2
+    damageReductionPercent: 140000001e000000
+    cleaveTargets: 0000000000000000
+    aoeRadius:
+    - 0
+    - 0
+    deathCooldown: 25
+    visualScale: 0.82
+  - kind: 1
+    displayName: "\u6218\u58EB"
+    glyph: "\u6218"
+    tagline: "\u8FD1\u6218 \xB7 \u987A\u5288"
+    specialText: "\u6BCF\u6B21\u653B\u51FB\u987A\u5288 2 \u2192 3 \u4E2A\u76EE\u6807\uFF1B\u9664\u4E3B\u76EE\u6807\u5916\u7684\u526F\u76EE\u6807\u53D7\u5230
+      50% \u4F24\u5BB3\u3002"
+    accent: {r: 0.94509804, g: 0.6509804, b: 0.3529412, a: 1}
+    role: 0
+    prefab: {fileID: 3065585840424989054, guid: 3473343457f2a644caf0e7b8ffff247a, type: 3}
+    cost: 100
+    upgradeCost: 120
+    maxHp: 6801000008020000
+    power:
+    - 56
+    - 84
+    interval:
+    - 1
+    - 1
+    range:
+    - 3.2
+    - 3.5
+    damageReductionPercent: 0000000000000000
+    cleaveTargets: 0200000003000000
+    aoeRadius:
+    - 0
+    - 0
+    deathCooldown: 20
+    visualScale: 0.82
+  - kind: 2
+    displayName: "\u9A91\u5175"
+    glyph: "\u9A91"
+    tagline: "\u8FD1\u6218 \xB7 \u6E85\u5C04"
+    specialText: "\u6BCF\u7B2C 3 \u6B21\u653B\u51FB\uFF0C\u5BF9\u4E3B\u76EE\u6807\u5468\u56F4
+      2.2 \u5708\u5185\u7684\u5176\u4ED6\u654C\u4EBA\u9020\u6210\u672C\u6B21\u4F24\u5BB3
+      50% \u7684\u6E85\u5C04\u3002"
+    accent: {r: 0.9411765, g: 0.8117647, b: 0.46666667, a: 1}
+    role: 0
+    prefab: {fileID: 264139616574084496, guid: 5f9fa68b4fd69c047b1a9ec464e5a220, type: 3}
+    cost: 160
+    upgradeCost: 180
+    maxHp: a401000058020000
+    power:
+    - 68
+    - 100
+    interval:
+    - 1.3
+    - 1.3
+    range:
+    - 4
+    - 4.4
+    damageReductionPercent: 0000000000000000
+    cleaveTargets: 0000000000000000
+    aoeRadius:
+    - 2.2
+    - 2.2
+    deathCooldown: 22
+    visualScale: 0.82
+  - kind: 3
+    displayName: "\u5C04\u624B"
+    glyph: "\u5C04"
+    tagline: "\u8FDC\u7A0B \xB7 \u5355\u70B9"
+    specialText: "\u8FDC\u7A0B\u5355\u4F53\u653B\u51FB\uFF0C\u653B\u901F\u5FEB\uFF1B\u53EA\u653B\u51FB\u81EA\u5DF1\u7684\u653B\u51FB\u5708\u5185\u3001\u8DEF\u7EBF\u8FDB\u5EA6\u6700\u9760\u524D\u7684\u654C\u4EBA\u3002"
+    accent: {r: 0.70980394, g: 0.827451, b: 0.5411765, a: 1}
+    role: 1
+    prefab: {fileID: 3495701340420503696, guid: 80aa414a43d442549bbfcd86281f34e4, type: 3}
+    cost: 90
+    upgradeCost: 110
+    maxHp: 8c000000d2000000
+    power:
+    - 28
+    - 42
+    interval:
+    - 0.6
+    - 0.55
+    range:
+    - 7.5
+    - 8
+    damageReductionPercent: 0000000000000000
+    cleaveTargets: 0000000000000000
+    aoeRadius:
+    - 0
+    - 0
+    deathCooldown: 16
+    visualScale: 0.82
+  - kind: 4
+    displayName: "\u5976\u5988"
+    glyph: "\u5976"
+    tagline: "\u8FDC\u7A0B \xB7 \u6CBB\u7597"
+    specialText: "\u6BCF 2 \u79D2\u6CBB\u7597\u653B\u51FB\u5708\u5185\u751F\u547D\u767E\u5206\u6BD4\u6700\u4F4E\u7684\u53CB\u65B9\uFF0C\u4E0D\u653B\u51FB\u654C\u4EBA\u3002"
+    accent: {r: 0.5529412, g: 0.8745098, b: 0.76862746, a: 1}
+    role: 2
+    prefab: {fileID: 4200446719236393245, guid: 5803682607272fc4ab1bf6ea99b3f4ee, type: 3}
+    cost: 110
+    upgradeCost: 130
+    maxHp: aa000000fa000000
+    power:
+    - 55
+    - 85
+    interval:
+    - 2
+    - 2
+    range:
+    - 6.5
+    - 7
+    damageReductionPercent: 0000000000000000
+    cleaveTargets: 0000000000000000
+    aoeRadius:
+    - 0
+    - 0
+    deathCooldown: 18
+    visualScale: 0.82
+  - kind: 5
+    displayName: "\u6CD5\u5E08"
+    glyph: "\u6CD5"
+    tagline: "\u8FDC\u7A0B \xB7 \u8303\u56F4"
+    specialText: "\u5728\u653B\u51FB\u5708\u5185\u9009\u654C\u4EBA\u6700\u5BC6\u96C6\u5904\uFF0C\u5BF9\u76EE\u6807\u5468\u56F4
+      2.0 \u2192 2.4 \u5708\u5185\u6BCF\u4E00\u4E2A\u654C\u4EBA\u9020\u6210\u5168\u989D\u6E85\u5C04\u3002"
+    accent: {r: 0.70980394, g: 0.58431375, b: 0.9019608, a: 1}
+    role: 1
+    prefab: {fileID: 6025267761933682115, guid: a9d01b4460b9e5a49a24f77affad9de5, type: 3}
+    cost: 140
+    upgradeCost: 160
+    maxHp: 96000000dc000000
+    power:
+    - 52
+    - 80
+    interval:
+    - 1.9
+    - 1.8
+    range:
+    - 6
+    - 6.5
+    damageReductionPercent: 0000000000000000
+    cleaveTargets: 0000000000000000
+    aoeRadius:
+    - 2
+    - 2.4
+    deathCooldown: 20
+    visualScale: 0.82
+  enemyList:
+  - kind: 0
+    displayName: "\u54E5\u5E03\u6797\u6B65\u5175"
+    glyph: "\u6B65"
+    tagline: "\u8FD1\u6218 \xB7 \u53C8\u591A\u53C8\u5FEB"
+    tint: {r: 0.78039217, g: 0.90588236, b: 0.68235296, a: 1}
+    prefab: {fileID: 2712949869791034766, guid: b747283cf2b10ba418622c3306cb8720, type: 3}
+    visualScale: 0.72
+    maxHp: 46
+    moveSpeed: 3
+    attackDamage: 11
+    attackInterval: 1
+    attackRange: 1.2
+    damageReductionPercent: 0
+    bounty: 3
+    ranged: 0
+    splashRadius: 0
+  - kind: 1
+    displayName: "\u517D\u4EBA\u65A7\u624B"
+    glyph: "\u65A7"
+    tagline: "\u8FD1\u6218 \xB7 \u9AD8\u653B\u6162\u5200"
+    tint: {r: 0.9490196, g: 0.7764706, b: 0.63529414, a: 1}
+    prefab: {fileID: 9183828989407597123, guid: f77f217446768d24b874e5fb42b5a778, type: 3}
+    visualScale: 0.94
+    maxHp: 175
+    moveSpeed: 1.7
+    attackDamage: 36
+    attackInterval: 1.8
+    attackRange: 1.4
+    damageReductionPercent: 0
+    bounty: 8
+    ranged: 0
+    splashRadius: 0
+  - kind: 2
+    displayName: "\u5815\u843D\u9A91\u58EB\u4F8D\u4ECE"
+    glyph: "\u9A91"
+    tagline: "\u8FD1\u6218\u8089\u76FE \xB7 45% \u51CF\u4F24"
+    tint: {r: 0.6666667, g: 0.74509805, b: 0.8627451, a: 1}
+    prefab: {fileID: 2064805155565802999, guid: 484ee337a35b08c44a11bb9172d44d59, type: 3}
+    visualScale: 0.94
+    maxHp: 380
+    moveSpeed: 1.4
+    attackDamage: 26
+    attackInterval: 1.6
+    attackRange: 1.5
+    damageReductionPercent: 45
+    bounty: 15
+    ranged: 0
+    splashRadius: 0
+  - kind: 3
+    displayName: "\u54E5\u5E03\u6797\u5F13\u624B"
+    glyph: "\u5F13"
+    tagline: "\u8FDC\u7A0B \xB7 \u8840\u5C11\uFF0C5.0 \u5C04\u7A0B"
+    tint: {r: 0.61960787, g: 0.8352941, b: 0.5529412, a: 1}
+    prefab: {fileID: 2712949869791034766, guid: b747283cf2b10ba418622c3306cb8720, type: 3}
+    visualScale: 0.68
+    maxHp: 70
+    moveSpeed: 2.2
+    attackDamage: 22
+    attackInterval: 1.5
+    attackRange: 5
+    damageReductionPercent: 0
+    bounty: 6
+    ranged: 1
+    splashRadius: 0
+  - kind: 4
+    displayName: "\u517D\u4EBA\u8428\u6EE1"
+    glyph: "\u8428"
+    tagline: "\u8FDC\u7A0B\u6CD5\u672F \xB7 1.8 \u8303\u56F4\u6E85\u5C04"
+    tint: {r: 0.7372549, g: 0.6431373, b: 0.9372549, a: 1}
+    prefab: {fileID: 9183828989407597123, guid: f77f217446768d24b874e5fb42b5a778, type: 3}
+    visualScale: 0.88
+    maxHp: 140
+    moveSpeed: 1.5
+    attackDamage: 30
+    attackInterval: 2.4
+    attackRange: 5.5
+    damageReductionPercent: 0
+    bounty: 12
+    ranged: 1
+    splashRadius: 1.8
+  - kind: 5
+    displayName: "\u98DF\u4EBA\u9B54\u914B\u957F"
+    glyph: "\u914B"
+    tagline: "\u7CBE\u82F1 \xB7 20% \u51CF\u4F24"
+    tint: {r: 0.94509804, g: 0.6039216, b: 0.54509807, a: 1}
+    prefab: {fileID: 2064805155565802999, guid: 484ee337a35b08c44a11bb9172d44d59, type: 3}
+    visualScale: 1.45
+    maxHp: 1300
+    moveSpeed: 1
+    attackDamage: 70
+    attackInterval: 1.8
+    attackRange: 1.8
+    damageReductionPercent: 20
+    bounty: 60
+    ranged: 0
+    splashRadius: 0
+  difficultyList:
+  - tier: 0
+    displayName: "\u7B80\u5355"
+    subtitle: "\u5148\u719F\u6089\u82F1\u96C4\u4E0E\u7AD9\u4F4D"
+    description: "\u654C\u4EBA\u66F4\u5F31\uFF0C\u53EF\u6F0F 5 \u53EA\u3002\u59CB\u7EC8\u5F00\u653E\u3002"
+    enemyHealthMultiplier: 0.8
+    enemyAttackMultiplier: 0.8
+    leakLimit: 5
+  - tier: 1
+    displayName: "\u6B63\u5E38"
+    subtitle: "\u6807\u51C6\u9632\u7EBF\uFF0C\u6B63\u9762\u8FCE\u6218"
+    description: "\u6807\u51C6\u6570\u503C\uFF0C\u53EF\u6F0F 3 \u53EA\u3002\u901A\u5173\u7B80\u5355\u540E\u89E3\u9501\u3002"
+    enemyHealthMultiplier: 1
+    enemyAttackMultiplier: 1
+    leakLimit: 3
+  - tier: 2
+    displayName: "\u56F0\u96BE"
+    subtitle: "\u591A\u6F0F\u4E00\u53EA\uFF0C\u9632\u7EBF\u5373\u7834"
+    description: "\u654C\u4EBA\u66F4\u539A\u3001\u66F4\u75DB\uFF0C\u53EF\u6F0F 1
+      \u53EA\u3002\u901A\u5173\u6B63\u5E38\u540E\u89E3\u9501\u3002"
+    enemyHealthMultiplier: 1.35
+    enemyAttackMultiplier: 1.2
+    leakLimit: 1
+  waveList:
+  - groups:
+    - enemy: 0
+      count: 8
+      interval: 0.8
+  - groups:
+    - enemy: 0
+      count: 12
+      interval: 0.65
+  - groups:
+    - enemy: 0
+      count: 8
+      interval: 0.7
+    - enemy: 1
+      count: 2
+      interval: 1.4
+    - enemy: 0
+      count: 6
+      interval: 0.6
+  - groups:
+    - enemy: 0
+      count: 12
+      interval: 0.6
+    - enemy: 1
+      count: 4
+      interval: 1.5
+  - groups:
+    - enemy: 3
+      count: 4
+      interval: 1.2
+    - enemy: 0
+      count: 10
+      interval: 0.6
+  - groups:
+    - enemy: 0
+      count: 10
+      interval: 0.55
+    - enemy: 1
+      count: 4
+      interval: 1.2
+    - enemy: 3
+      count: 4
+      interval: 1.1
+  - groups:
+    - enemy: 0
+      count: 10
+      interval: 0.5
+    - enemy: 1
+      count: 4
+      interval: 1.4
+    - enemy: 2
+      count: 2
+      interval: 2
+  - groups:
+    - enemy: 3
+      count: 5
+      interval: 1
+    - enemy: 2
+      count: 4
+      interval: 1.8
+    - enemy: 0
+      count: 10
+      interval: 0.5
+  - groups:
+    - enemy: 2
+      count: 3
+      interval: 1.8
+    - enemy: 4
+      count: 3
+      interval: 2.2
+    - enemy: 0
+      count: 12
+      interval: 0.45
+  - groups:
+    - enemy: 0
+      count: 12
+      interval: 0.4
+    - enemy: 3
+      count: 6
+      interval: 0.9
+    - enemy: 4
+      count: 4
+      interval: 2
+    - enemy: 2
+      count: 4
+      interval: 1.6
+  - groups:
+    - enemy: 1
+      count: 6
+      interval: 1.3
+    - enemy: 4
+      count: 4
+      interval: 1.8
+    - enemy: 3
+      count: 8
+      interval: 0.8
+    - enemy: 2
+      count: 5
+      interval: 1.8
+  - groups:
+    - enemy: 0
+      count: 12
+      interval: 0.35
+    - enemy: 3
+      count: 6
+      interval: 0.8
+    - enemy: 4
+      count: 4
+      interval: 1.8
+    - enemy: 2
+      count: 4
+      interval: 1.6
+    - enemy: 5
+      count: 1
+      interval: 1

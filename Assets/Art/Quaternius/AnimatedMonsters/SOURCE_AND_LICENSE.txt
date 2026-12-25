@@ -1,0 +1,5 @@
+Quaternius — Animated Monster Pack (LowPoly Animated Monsters)
+Source: https://opengameart.org/content/lowpoly-animated-monsters
+License: CC0 1.0 Universal
+Imported static OBJ meshes: Slime → Enemy2, Bat → Enemy3, Dragon → Enemy4.
+Static pose is intentional: Unity's legacy skinned-mesh animation collapsed these models.

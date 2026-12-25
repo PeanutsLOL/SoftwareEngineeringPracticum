@@ -116,6 +116,7 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         Check(codex != null && HasInteractableButton(codex), "CodexButton is present and interactable");
         Check(start != null && CollectText(start).Contains("开始游戏"), "primary button says 开始游戏");
         Check(FindDeep(menuCanvas.transform, "ShopButton") == null, "no ShopButton exists");
+        Check(FindDeep(menuCanvas.transform, "Subtitle") == null, "main menu tagline is removed");
         yield return Shot("01-main-menu.png");
 
         if (settings != null)
@@ -140,6 +141,7 @@ public class FlatMenuVerifyRunner : MonoBehaviour
             for (int i = 0; i < 6; i++)
                 if (FindDeep(menuCanvas.transform, "HeroCard" + i) != null) cards++;
             Check(cards == 6, "codex renders six hero cards, got " + cards);
+            Check(FindDeep(menuCanvas.transform, "ModalSubtitle") == null, "codex intro line is removed");
             yield return Shot("03-codex-heroes.png");
             Transform rules = FindDeep(menuCanvas.transform, "RulesTab");
             Check(rules != null, "rules tab exists");
@@ -162,13 +164,19 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         Check(levelCanvas != null, "difficulty runtime canvas exists");
         if (levelCanvas == null) yield break;
         Check(FindDeep(levelCanvas.transform, "StartButton") == null, "old separate StartBattle button is gone");
+        Check(FindDeep(levelCanvas.transform, "Subtitle") == null, "difficulty intro line is removed");
+        Check(FindDeep(levelCanvas.transform, "Hint") == null, "difficulty footer hint is removed");
         string[] expectedNames = { "简单", "正常", "困难" };
         for (int i = 0; i < 3; i++)
         {
             Transform card = FindDeep(levelCanvas.transform, "DifficultyCard" + i);
             Check(card != null, "difficulty card " + i + " exists");
             if (card != null)
+            {
                 Check(CollectText(card).Contains(expectedNames[i]), "difficulty card " + i + " is named " + expectedNames[i]);
+                Check(FindDeep(card, "Subtitle") == null && FindDeep(card, "Description") == null &&
+                      FindDeep(card, "Stats") == null, "difficulty card " + i + " has only compact info");
+            }
         }
         Button easy = CardButton(levelCanvas, 0);
         Button normal = CardButton(levelCanvas, 1);

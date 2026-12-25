@@ -38,17 +38,14 @@ public class FlatMainMenu : MonoBehaviour
         FlatUi.PlaceCenter(frame.rectTransform, new Vector2(0f, -15f), new Vector2(1690f, 930f));
 
         Text title = FlatUi.CreateText(root, "Title", "中世纪塔防", 150, FlatUi.Ink,
-            TextAnchor.MiddleCenter, new Vector2(0f, 305f), new Vector2(1500f, 230f));
+            TextAnchor.MiddleCenter, new Vector2(0f, 315f), new Vector2(1500f, 230f));
         title.fontStyle = FontStyle.Normal;
 
-        FlatUi.CreateText(root, "Subtitle", "六位英雄 · 十二波敌潮 · 守住王城", 29, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, new Vector2(0f, 180f), new Vector2(1100f, 50f));
-
-        FlatUi.CreateButton(root, "StartButton", "开始游戏", new Vector2(0f, 45f), new Vector2(620f, 164f), 68,
+        FlatUi.CreateButton(root, "StartButton", "开始游戏", new Vector2(0f, 75f), new Vector2(620f, 164f), 68,
             FlatButtonStyle.Primary, OnStartClicked);
-        FlatUi.CreateButton(root, "SettingsButton", "设置", new Vector2(-172f, -145f), new Vector2(310f, 136f), 48,
+        FlatUi.CreateButton(root, "SettingsButton", "设置", new Vector2(-172f, -115f), new Vector2(310f, 136f), 48,
             FlatButtonStyle.Secondary, () => OpenModal("settings"));
-        FlatUi.CreateButton(root, "CodexButton", "图鉴", new Vector2(172f, -145f), new Vector2(310f, 136f), 48,
+        FlatUi.CreateButton(root, "CodexButton", "图鉴", new Vector2(172f, -115f), new Vector2(310f, 136f), 48,
             FlatButtonStyle.Secondary, () => OpenModal("codex"));
 
         footerLeft = FlatUi.CreateText(root, "FooterLeft", "部署英雄 · 布置防线 · 撑过敌潮", 24, FlatUi.InkMuted,
@@ -112,12 +109,13 @@ public class FlatMainMenu : MonoBehaviour
             BuildCodex(panel.transform);
     }
 
-    private void BuildModalHeader(Transform panel, string titleText, string subtitleText)
+    private void BuildModalHeader(Transform panel, string titleText, string subtitleText = null)
     {
         FlatUi.CreateText(panel, "ModalTitle", titleText, 64, FlatUi.Ink,
             TextAnchor.MiddleLeft, new Vector2(-280f, 342f), new Vector2(680f, 90f));
-        FlatUi.CreateText(panel, "ModalSubtitle", subtitleText, 26, FlatUi.InkSoft,
-            TextAnchor.MiddleLeft, new Vector2(-120f, 276f), new Vector2(1000f, 44f));
+        if (!string.IsNullOrEmpty(subtitleText))
+            FlatUi.CreateText(panel, "ModalSubtitle", subtitleText, 26, FlatUi.InkSoft,
+                TextAnchor.MiddleLeft, new Vector2(-120f, 276f), new Vector2(1000f, 44f));
         FlatUi.CreateButton(panel, "CloseButton", "关闭", new Vector2(580f, -384f), new Vector2(210f, 58f), 30,
             FlatButtonStyle.Secondary, CloseModal);
     }
@@ -165,12 +163,12 @@ public class FlatMainMenu : MonoBehaviour
 
     private void BuildCodex(Transform panel)
     {
-        BuildModalHeader(panel, "图鉴", "六位英雄，各有自己的站位、技能与成长方向。");
+        BuildModalHeader(panel, "图鉴");
 
-        FlatUi.CreateButton(panel, "HeroesTab", "英雄", new Vector2(-500f, 215f), new Vector2(240f, 58f), 30,
+        FlatUi.CreateButton(panel, "HeroesTab", "英雄", new Vector2(-500f, 245f), new Vector2(240f, 58f), 30,
             codexTab == "heroes" ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary,
             () => { codexTab = "heroes"; RebuildModal(); });
-        FlatUi.CreateButton(panel, "RulesTab", "玩法", new Vector2(-230f, 215f), new Vector2(240f, 58f), 30,
+        FlatUi.CreateButton(panel, "RulesTab", "玩法", new Vector2(-230f, 245f), new Vector2(240f, 58f), 30,
             codexTab == "rules" ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary,
             () => { codexTab = "rules"; RebuildModal(); });
 
@@ -192,7 +190,7 @@ public class FlatMainMenu : MonoBehaviour
             HeroDefinition hero = content.HeroList[i];
             int column = i % 2;
             int row = i / 2;
-            Vector2 position = new Vector2(column == 0 ? -325f : 325f, 88f - row * 172f);
+            Vector2 position = new Vector2(column == 0 ? -325f : 325f, 110f - row * 172f);
             Image card = FlatUi.CreateSurface(panel, "HeroCard" + i, position, new Vector2(630f, 170f), FlatUi.GreenDock, false);
 
             Color accent = hero.accent.a > 0.01f ? hero.accent : FlatUi.InkSoft;
@@ -214,7 +212,7 @@ public class FlatMainMenu : MonoBehaviour
 
     private void BuildRulesCodex(Transform panel)
     {
-        Image card = FlatUi.CreateSurface(panel, "RulesCard", new Vector2(0f, -85f), new Vector2(1280f, 500f), FlatUi.GreenDock, false);
+        Image card = FlatUi.CreateSurface(panel, "RulesCard", new Vector2(0f, -55f), new Vector2(1280f, 510f), FlatUi.GreenDock, false);
         string[] lines =
         {
             "01   选中英雄后点可部署格，即可部署；每位英雄同时只能在场一个。",
@@ -228,7 +226,7 @@ public class FlatMainMenu : MonoBehaviour
         for (int i = 0; i < lines.Length; i++)
         {
             FlatUi.CreateText(card.transform, "Rule" + i, lines[i], 25, FlatUi.InkSoft, TextAnchor.MiddleLeft,
-                new Vector2(0f, 176f - i * 60f), new Vector2(1160f, 52f));
+                new Vector2(0f, 165f - i * 60f), new Vector2(1160f, 52f));
         }
     }
 

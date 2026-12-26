@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -126,7 +127,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         Check(battle.Content != null, "DefenseContent resource loaded");
         Check(battle.TotalWaves == 12, "battle has 12 waves, got " + battle.TotalWaves);
         Check(battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Easy, "battle uses selected Easy difficulty");
-        Check(battle.Money == 350, "starting money is 350, got " + battle.Money);
+        Check(battle.Money == 280, "starting money is 280, got " + battle.Money);
         Check(battle.Phase == BattlePhase.Preparing, "battle starts in preparation phase");
         Check(battle.PhaseTimeRemaining > 20f && battle.PhaseTimeRemaining <= 25f,
             "first wave countdown is 25 seconds, remaining " + battle.PhaseTimeRemaining.ToString("0.0"));
@@ -157,7 +158,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
             Transform card = FindDeep(hud.transform, "HeroCard_" + i);
             Check(card != null && CollectText(card).Contains(heroNames[i]), "hero card " + i + " is " + heroNames[i]);
         }
-        Check(TextOf(hud, "MoneyText").Contains("350"), "HUD shows 350 starting money");
+        Check(TextOf(hud, "MoneyText").Contains("280"), "HUD shows 280 starting money");
         Check(TextOf(hud, "LeakText").Contains("0") && TextOf(hud, "LeakText").Contains("5"), "Easy leak counter starts at 0 / 5");
         Check(TextOf(hud, "WaveText").Contains("首波将在"), "HUD shows first-wave countdown");
         Check(TextOf(hud, "Difficulty").Contains("简单"), "HUD shows Easy difficulty");
@@ -286,20 +287,20 @@ public class HeroBattleVerifyRunner : MonoBehaviour
 
         bool placedMeleeOnWall = battle.TryDeploy(HeroKind.ShieldGuard, wall);
         Check(!placedMeleeOnWall, "a melee hero cannot deploy on a tower wall");
-        Check(battle.Money == 350, "failed placement charges nothing");
+        Check(battle.Money == 280, "failed placement charges nothing");
         bool placedShield = battle.TryDeploy(HeroKind.ShieldGuard, stoneA);
         Check(placedShield, "ShieldGuard deploys on a stone-road slot");
-        Check(battle.Money == 230, "ShieldGuard costs 120, money now " + battle.Money);
+        Check(battle.Money == 160, "ShieldGuard costs 120, money now " + battle.Money);
         HeroUnit shield = battle.GetUnit(HeroKind.ShieldGuard);
         Check(shield != null && shield.IsAlive && shield.Host == stoneA && stoneA.heroUnit == shield,
             "ShieldGuard is alive, selected and bound to its slot");
         Check(battle.SelectedHero == shield && !battle.ArmedKind.HasValue, "new hero becomes the selected hero");
-        Check(battle.GetRefund(shield) == 96, "retreat quote is 80% of 120 = 96");
+        Check(battle.GetRefund(shield) == 72, "retreat quote is 60% of 120 = 72");
         yield return null;
         Check(battle.SpawnMarkerRing != null && battle.SpawnMarkerRing.enabled &&
               battle.GoalMarkerRing != null && battle.GoalMarkerRing.enabled,
             "spawn and goal rings stay visible while a hero range is shown");
-        Check(TextOf(hud, "MoneyText").Contains("230"), "HUD money updates after deployment");
+        Check(TextOf(hud, "MoneyText").Contains("160"), "HUD money updates after deployment");
         Check(CollectText(FindDeep(hud.transform, "HeroCard_0")).Contains("已选中"), "card 0 shows the selected state");
         Check(FindDeep(hud.transform, "UpgradeCard").gameObject.activeInHierarchy, "selecting a hero opens the upgrade card");
         Check(UpgradeText(hud, "Name").Contains("盾卫"), "upgrade card shows ShieldGuard's name");
@@ -308,7 +309,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         // Unique hero rule: cannot place a second copy.
         int unitCountBefore = HeroUnit.All.Count;
         bool duplicate = battle.TryDeploy(HeroKind.ShieldGuard, stoneB);
-        Check(!duplicate && HeroUnit.All.Count == unitCountBefore && battle.Money == 230,
+        Check(!duplicate && HeroUnit.All.Count == unitCountBefore && battle.Money == 160,
             "the same hero cannot be deployed twice");
         Check(battle.LastNotice.Contains("已经在场"), "duplicate deployment explains the unique-hero rule");
 
@@ -318,10 +319,10 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return null;
         Check(battle.ArmedKind.HasValue && battle.ArmedKind.Value == HeroKind.Archer, "clicking card 3 arms Archer");
         bool archerOnRoad = battle.TryDeploy(HeroKind.Archer, stoneB);
-        Check(!archerOnRoad && battle.Money == 230, "a ranged hero cannot deploy on stone road");
+        Check(!archerOnRoad && battle.Money == 160, "a ranged hero cannot deploy on stone road");
         bool placedArcher = battle.TryDeploy(HeroKind.Archer, wall);
         Check(placedArcher, "Archer deploys on a tower-wall slot");
-        Check(battle.Money == 140, "Archer costs 90, money now " + battle.Money);
+        Check(battle.Money == 70, "Archer costs 90, money now " + battle.Money);
         HeroUnit archer = battle.GetUnit(HeroKind.Archer);
         Check(archer != null && archer.IsAlive && archer.Host == wall, "Archer is bound to the chosen tower wall");
         yield return null;
@@ -333,6 +334,9 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return Shot("03-archer-on-tower.png");
 
         // Select ShieldGuard again, then upgrade through the actual HUD button.
+        // Funds for the upgrade flow are injected because the new 280 opening leaves only 70
+        // after ShieldGuard + Archer; the economy itself is covered by TacticalUpdateVerify.
+        SetMoney(battle, 140);
         battle.SelectHero(shield);
         yield return null;
         Button upgradeButton = FindDeep(hud.transform, "Upgrade").GetComponent<Button>();
@@ -348,7 +352,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         Check(Mathf.RoundToInt(shield.MaxHp) == 840 && hpBefore == 560, "upgrade uses the 560 -> 840 health values");
         Check(battle.Money == 0, "upgrade charges 140, money now " + battle.Money);
         Check(!upgradeButton.interactable, "Upgrade button is disabled at max level");
-        Check(battle.GetRefund(shield) == 208, "refund now includes the upgrade: 80% of 260 = 208");
+        Check(battle.GetRefund(shield) == 156, "refund now includes the upgrade: 60% of 260 = 156");
         Check(UpgradeText(hud, "Name") == "盾卫", "upgrade card Name stays plain without an elite suffix");
         Check(UpgradeText(hud, "Meta") == "已升级", "upgrade card shows the 已升级 state");
         Check(CollectText(FindDeep(hud.transform, "Upgrade")).Contains("已升级"), "the upgrade button becomes 已升级");
@@ -360,7 +364,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         Check(battle.GetUnit(HeroKind.ShieldGuard) == null && HeroUnit.All.Count == unitsBeforeRetreat - 1,
             "Retreat removes ShieldGuard from the field");
         Check(stoneA.heroUnit == null, "retreat clears the map slot");
-        Check(battle.Money == 208, "retreat refunds 208, money now " + battle.Money);
+        Check(battle.Money == 156, "retreat refunds 156, money now " + battle.Money);
         float cooldown = battle.GetCooldownRemaining(HeroKind.ShieldGuard);
         Check(cooldown > 7f && cooldown <= 8f, "retreat starts an 8-second cooldown, got " + cooldown.ToString("0.00"));
         Check(battle.SelectedHero == null && !FindDeep(hud.transform, "UpgradeCard").gameObject.activeInHierarchy,
@@ -391,7 +395,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         HeroUnit shieldAgain = battle.GetUnit(HeroKind.ShieldGuard);
         Check(shieldAgain != null && shieldAgain.IsMaxLevel && Mathf.RoundToInt(shieldAgain.MaxHp) == 840,
             "the upgrade is permanent across redeployment in this run");
-        Check(battle.Money == 88, "redeployment charges 120, money now " + battle.Money);
+        Check(battle.Money == 36, "redeployment charges 120, money now " + battle.Money);
         Check(UpgradeText(hud, "Meta") == "已升级", "HUD reflects the upgraded redeployed hero");
         yield return Shot("07-shield-redeployed-upgraded.png");
 
@@ -472,7 +476,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return WaitForScene("SampleScene", 5f);
         yield return new WaitForSecondsRealtime(0.35f);
         HeroBattleManager fresh = HeroBattleManager.Instance;
-        Check(fresh != null && fresh.Money == 350 && fresh.Phase == BattlePhase.Preparing && fresh.PhaseTimeRemaining > 20f,
+        Check(fresh != null && fresh.Money == 280 && fresh.Phase == BattlePhase.Preparing && fresh.PhaseTimeRemaining > 20f,
             "Retry reloads a clean battle");
         Canvas freshSpeedHud = FindCanvas("HeroBattleHudCanvas");
         Transform freshSpeed = freshSpeedHud == null ? null : FindDeep(freshSpeedHud.transform, "SpeedButton");
@@ -622,6 +626,12 @@ public class HeroBattleVerifyRunner : MonoBehaviour
     private static float FlatDistance(Vector3 a, Vector3 b)
     {
         return Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+    }
+
+    private static void SetMoney(HeroBattleManager battle, int value)
+    {
+        PropertyInfo property = typeof(HeroBattleManager).GetProperty("Money", BindingFlags.Instance | BindingFlags.Public);
+        if (property != null) property.GetSetMethod(true).Invoke(battle, new object[] { value });
     }
 
     private static string UpgradeText(Canvas canvas, string name)

@@ -312,7 +312,7 @@ public class Enemy : MonoBehaviour
             if (difficulty.endlessSpeedStepWaves > 0 && waveNumber >= 17)
             {
                 int steps = ((waveNumber - 12) / difficulty.endlessSpeedStepWaves);
-                endlessSpeed = 1f + Mathf.Max(0f, difficulty.endlessSpeedStepPercent) / 100f * steps;
+                endlessSpeed = 1f + Mathf.Max(0f, difficulty.endlessSpeedStepPercent) * steps;
             }
         }
 

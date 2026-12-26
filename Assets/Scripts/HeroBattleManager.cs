@@ -1367,10 +1367,11 @@ public class HeroBattleManager : MonoBehaviour
         if (definition == null || definition.range == null || definition.range.Length == 0) return 0f;
         int index = Mathf.Clamp(level, 0, definition.range.Length - 1);
         float range = definition.range[index];
-        if (!IsTowerWallRanged(definition.kind, host)) return range;
-
-        float pathDistance = GetNearestPathDistance(host.transform.position);
-        range = range + Mathf.Max(0f, pathDistance + HighGroundRangeMargin - definition.range[0]);
+        if (IsTowerWallRanged(definition.kind, host))
+        {
+            float pathDistance = GetNearestPathDistance(host.transform.position);
+            range = range + Mathf.Max(0f, pathDistance + HighGroundRangeMargin - definition.range[0]);
+        }
         return range * GetRangeMultiplier();
     }
 

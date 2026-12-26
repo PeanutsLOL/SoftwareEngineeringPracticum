@@ -110,8 +110,8 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Check(battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Normal,
             "verification runs against the Normal difficulty definition");
         Check(battle.Difficulty.enemyHealthMultiplier == 1f &&
-              battle.Difficulty.enemyAttackMultiplier == 1f,
-            "Normal has no enemy health or attack scaling");
+              battle.Difficulty.enemyAttackMultiplier == 1.7f,
+            "Normal keeps base health and applies ×1.70 enemy attack");
 
         // ---------------------------------------------------------------
         // Enemy data contract: all six kinds exist and have usable prefabs.
@@ -134,7 +134,8 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         EnemyDefinition ogre = battle.Content.GetEnemy(EnemyKind.OgreChieftain);
         Check(infantry.moveSpeed > 2f, "goblin infantry is a fast enemy");
         Check(knight.damageReductionPercent == 45, "FallenKnightSquire has 45% damage reduction");
-        Check(shaman.ranged && shaman.splashRadius > 0f, "OrcShaman is a ranged splash attacker");
+        Check(shaman.isSupport && shaman.healAmount > 0f && shaman.attackDamage == 0f,
+            "OrcShaman is a pure support healer instead of a ranged splash attacker");
         Check(ogre.maxHp >= 1000f && ogre.bounty >= 50, "OgreChieftain is the heavy elite");
         // The Ogre carries armor, so make the hero-skill expectations net of that
         // reduction. "Full splash" means no additional AoE falloff on top of armor.
@@ -185,10 +186,10 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Vector3 safe = battle.SpawnPoint + new Vector3(30f, 0f, 30f);
         Enemy hard = MakeEnemy(EnemyKind.FallenKnightSquire, safe);
         hard.Configure(knight, battle.Content.GetDifficulty(DifficultyTier.Hard));
-        Check(Approx(hard.MaxHp, knight.maxHp * 1.35f, 0.05f),
-            "Hard scales enemy health by 1.35, got " + hard.MaxHp.ToString("0.00"));
-        Check(Approx(hard.AttackDamage, knight.attackDamage * 1.2f, 0.05f),
-            "Hard scales enemy attack by 1.20, got " + hard.AttackDamage.ToString("0.00"));
+        Check(Approx(hard.MaxHp, knight.maxHp * 1.55f, 0.05f),
+            "Hard scales enemy health by 1.55, got " + hard.MaxHp.ToString("0.00"));
+        Check(Approx(hard.AttackDamage, knight.attackDamage * 1.7f, 0.05f),
+            "Hard scales enemy attack by 1.70, got " + hard.AttackDamage.ToString("0.00"));
         Check(hard.DamageReductionPercent == 45, "armor value survives Configure");
         hard.SetSpeed(0f);
         Destroy(hard.gameObject);
@@ -262,21 +263,17 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         HeroUnit splashShield = MakeHero(HeroKind.ShieldGuard, rangedPoint);
         HeroUnit splashWarrior = MakeHero(HeroKind.Warrior, rangedPoint + new Vector3(0.5f, 0f, 0f));
         Enemy ranged = MakeEnemy(EnemyKind.OrcShaman, rangedPoint + new Vector3(4.5f, 0f, 0f));
+        ranged.SetSpeed(1.5f);
         float shamanStart = ranged.CurrentHp;
         Vector3 shamanPosition = ranged.transform.position;
         float shieldBeforeHit = splashShield.CurrentHp;
         float warriorBeforeHit = splashWarrior.CurrentHp;
         yield return new WaitForSeconds(1.45f);
-        float expectedShieldLoss = ranged.AttackDamage * (1f - splashShield.DamageReductionPercent / 100f);
-        float expectedWarriorLoss = ranged.AttackDamage;
-        Check(splashShield.CurrentHp < shieldBeforeHit && splashWarrior.CurrentHp < warriorBeforeHit,
-            "a ranged enemy stops and its splash attack hits both nearby heroes");
-        Check(Approx(shieldBeforeHit - splashShield.CurrentHp, expectedShieldLoss, 0.1f),
-            "ranged splash respects the primary target's armor");
-        Check(Approx(warriorBeforeHit - splashWarrior.CurrentHp, expectedWarriorLoss, 0.1f),
-            "ranged splash deals full damage to a secondary target");
-        Check(Approx(HeroBattleManager.FlatDistance(ranged.transform.position, shamanPosition), 0f, 0.05f),
-            "a ranged enemy with a target in range does not keep walking");
+        Check(Approx(splashShield.CurrentHp, shieldBeforeHit, 0.05f) &&
+              Approx(splashWarrior.CurrentHp, warriorBeforeHit, 0.05f),
+            "the new support shaman does not damage nearby heroes");
+        Check(HeroBattleManager.FlatDistance(ranged.transform.position, shamanPosition) > 0.1f,
+            "a support shaman with no wounded ally keeps walking");
         Check(Approx(ranged.CurrentHp, shamanStart, 0.05f),
             "the melee support cannot reach the shaman from 4.5 units away");
         yield return ResetArena();

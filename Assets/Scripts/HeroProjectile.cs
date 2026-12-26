@@ -93,6 +93,8 @@ public class HeroProjectile : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+        if (manager.IsOrderChoiceOpen)
+            return;
 
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
@@ -131,11 +133,11 @@ public class HeroProjectile : MonoBehaviour
         if (style == HeroProjectileStyle.ArcherArrow)
         {
             if (target != null && target.IsAlive)
-                target.TakeDamage(damage);
+                target.TakeDamage(damage, DamageType.Physical);
         }
         else
         {
-            manager.DealAreaDamage(lastTargetPoint, Mathf.Max(0.1f, radius), damage);
+            manager.DealAreaDamage(lastTargetPoint, Mathf.Max(0.1f, radius), damage, DamageType.Magic);
         }
     }
 

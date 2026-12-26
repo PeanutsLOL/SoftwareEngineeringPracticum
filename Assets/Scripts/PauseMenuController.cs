@@ -93,6 +93,8 @@ public class PauseMenuController : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
+            if (HeroBattleManager.LastSkillCancelFrame == Time.frameCount)
+                return;
             if (settingsOpen)
                 CloseSettings();
             else if (manualPaused)

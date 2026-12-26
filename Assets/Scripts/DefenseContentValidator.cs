@@ -47,22 +47,37 @@ public static class DefenseContentValidator
         Expect(issues, content.HeroCount == 6, "Hero count must be 6, got " + content.HeroCount);
         Expect(issues, content.EnemyCount == 6, "Enemy count must be 6, got " + content.EnemyCount);
         Expect(issues, content.WaveCount == 12, "Wave count must be 12, got " + content.WaveCount);
-        Expect(issues, content.DifficultyCount == 3, "Difficulty count must be 3, got " + content.DifficultyCount);
+        Expect(issues, content.DifficultyCount == 4, "Difficulty count must be 4, got " + content.DifficultyCount);
+        Expect(issues, content.ArmyOrderCount == 15, "Army order count must be 15, got " + content.ArmyOrderCount);
 
         if (content.EnemyCount == 6)
         {
             CheckEnemy(issues, content.GetEnemy(EnemyKind.GoblinInfantry), "哥布林步兵",
-                46f, 3.0f, 11f, 1.0f, 1.2f, 0, 3, false, 0f);
+                46f, 3.8f, 11f, 1.0f, 1.2f, 3, false, 0f, 0, 10, 0, 0);
             CheckEnemy(issues, content.GetEnemy(EnemyKind.OrcAxe), "兽人斧手",
-                175f, 1.7f, 36f, 1.8f, 1.4f, 0, 8, false, 0f);
+                175f, 1.7f, 36f, 1.8f, 1.4f, 8, false, 0f, 10, 0, 0, 10);
             CheckEnemy(issues, content.GetEnemy(EnemyKind.FallenKnightSquire), "堕落骑士侍从",
-                380f, 1.4f, 26f, 1.6f, 1.5f, 45, 15, false, 0f);
+                380f, 1.4f, 26f, 1.6f, 1.5f, 15, false, 0f, 45, 0, 0, 20);
             CheckEnemy(issues, content.GetEnemy(EnemyKind.GoblinArcher), "哥布林弓手",
-                70f, 2.2f, 22f, 1.5f, 5.0f, 0, 6, true, 0f);
+                70f, 2.2f, 22f, 1.5f, 5.0f, 6, true, 0f, 0, 15, 0, 0);
             CheckEnemy(issues, content.GetEnemy(EnemyKind.OrcShaman), "兽人萨满",
-                140f, 1.5f, 30f, 2.4f, 5.5f, 0, 12, true, 1.8f);
+                140f, 1.5f, 0f, 2.6f, 4.0f, 12, false, 0f, 10, 0, 30, 0);
             CheckEnemy(issues, content.GetEnemy(EnemyKind.OgreChieftain), "食人魔酋长",
-                1300f, 1.0f, 70f, 1.8f, 1.8f, 20, 60, false, 0f);
+                1300f, 1.0f, 70f, 1.8f, 1.8f, 60, false, 0f, 20, 0, 20, 0);
+            EnemyDefinition shaman = content.GetEnemy(EnemyKind.OrcShaman);
+            if (shaman != null)
+            {
+                Expect(issues, shaman.isSupport && shaman.healAmount == 50f && Near(shaman.healRadius, 4f),
+                    "Orc Shaman must be a support healer: 50 heal in a 4.0 circle.");
+            }
+            EnemyDefinition ogre = content.GetEnemy(EnemyKind.OgreChieftain);
+            if (ogre != null)
+            {
+                Expect(issues, ogre.isBoss && Near(ogre.bossTriggerHealthPercent, 0.5f) &&
+                    Near(ogre.bossStunRadius, 4.5f) && Near(ogre.bossStunDuration, 1.5f) &&
+                    ogre.bossSummonCount == 4 && ogre.bossSummonKind == EnemyKind.GoblinInfantry,
+                    "Ogre must be a boss with 50% trigger, 4.5 stun, 1.5s stun and four goblin summons.");
+            }
         }
 
         if (content.HeroCount == 6)
@@ -125,8 +140,9 @@ public static class DefenseContentValidator
         sb.AppendLine("Deployment total: " + content.TotalHeroDeploymentCost + " (expected 720)");
         sb.AppendLine("Upgrade total: " + content.TotalHeroUpgradeCost + " (expected 840)");
         sb.AppendLine("Deployment + upgrade: " + (content.TotalHeroDeploymentCost + content.TotalHeroUpgradeCost) + " (expected 1560)");
-        sb.AppendLine("Difficulty gates: Easy always; Normal after Easy; Hard after Normal");
-        sb.AppendLine("Difficulty per-tier check: HP/attack/leaks E=0.80/0.80/5, N=1.00/1.00/3, H=1.35/1.20/1");
+        sb.AppendLine("Army orders: " + content.ArmyOrderCount + " (expected 15)");
+        sb.AppendLine("Difficulty gates: Easy always; Normal after Easy; Hard after Normal; Endless after Hard");
+        sb.AppendLine("Difficulty per-tier check: HP/attack/leaks E=0.80/0.80/5, N=1.00/1.70/3, H=1.55/1.70/1, Endless=1.55/1.70/0 + growth");
 
         Expect(issues, content.TotalEnemyCount == 213, "Total enemy count must be 213, got " + content.TotalEnemyCount);
         Expect(issues, content.TotalBounty == 1294, "Total bounty must be 1294, got " + content.TotalBounty);
@@ -145,25 +161,57 @@ public static class DefenseContentValidator
 
     private static void CheckTunables(List<string> issues, DefenseContent c)
     {
-        Expect(issues, c.startingMoney == 350, "Starting money must be 350, got " + c.startingMoney);
+        Expect(issues, c.startingMoney == 280, "Starting money must be 280, got " + c.startingMoney);
         ExpectNear(issues, "firstWaveDelay", c.firstWaveDelay, 25f);
         ExpectNear(issues, "prepDuration", c.prepDuration, 15f);
         ExpectNear(issues, "prepHealPerSecond", c.prepHealPerSecond, 0.02f);
         ExpectNear(issues, "salaryInterval", c.salaryInterval, 20f);
         Expect(issues, c.salaryAmount == 20, "Salary amount must be 20.");
         ExpectNear(issues, "meleeBlockRange", c.meleeBlockRange, 1.5f);
-        Expect(issues, c.retreatRefundPercent == 80, "Retreat refund must be 80%.");
+        Expect(issues, c.retreatRefundPercent == 60, "Retreat refund must be 60%.");
         ExpectNear(issues, "retreatCooldown", c.retreatCooldown, 8f);
         ExpectNear(issues, "cavalrySplashRadius", c.cavalrySplashRadius, 2.2f);
         ExpectNear(issues, "cavalrySplashFactor", c.cavalrySplashFactor, 0.5f);
         ExpectNear(issues, "cleaveSecondaryFactor", c.cleaveSecondaryFactor, 0.5f);
+        Expect(issues, c.maxDeployedHeroes == 4, "Max deployed heroes must be 4.");
+        Expect(issues, c.earlyStartSecondsPerCoin == 2 && c.earlyStartMaxBonus == 12,
+            "Early start must pay 1 per full 2 seconds, capped at 12.");
+        Expect(issues, c.tacticalOilCost == 60 && Near(c.tacticalOilRadius, 2.6f) && Near(c.tacticalOilDamage, 55f) &&
+            Near(c.tacticalOilBurnDuration, 3.5f) && Near(c.tacticalOilBurnPerSecond, 18f) && c.tacticalOilUsesPerWave == 1,
+            "Oil must cost 60, hit radius 2.6 for 55 magic, burn 18/s for 3.5s, once per wave.");
+        Expect(issues, c.tacticalRockCost == 80 && Near(c.tacticalRockRadius, 3.0f) && Near(c.tacticalRockDamage, 130f) &&
+            Near(c.tacticalRockStunDuration, 1.8f) && c.tacticalRockUsesPerRun == 1,
+            "Rock must cost 80, hit radius 3.0 for 130 physical, stun 1.8s, once per run.");
+        Expect(issues, c.armyOrderIntervalWaves == 3 && c.armyOrderChoices == 3,
+            "Army orders must be offered every 3 waves as a three-choice pick.");
     }
 
     private static void CheckDifficulties(List<string> issues, DefenseContent c)
     {
         CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Easy), DifficultyTier.Easy, "简单", 0.8f, 0.8f, 5);
-        CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Normal), DifficultyTier.Normal, "正常", 1f, 1f, 3);
-        CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Hard), DifficultyTier.Hard, "困难", 1.35f, 1.2f, 1);
+        CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Normal), DifficultyTier.Normal, "正常", 1f, 1.7f, 3);
+        CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Hard), DifficultyTier.Hard, "困难", 1.55f, 1.7f, 1);
+        CheckDifficulty(issues, c.GetDifficulty(DifficultyTier.Endless), DifficultyTier.Endless, "无尽", 1.55f, 1.7f, 0);
+        DifficultyDefinition endless = c.GetDifficulty(DifficultyTier.Endless);
+        if (endless != null)
+        {
+            Expect(issues, endless.endless && Near(endless.endlessHealthGrowthPerWave, 0.18f) &&
+                Near(endless.endlessAttackGrowthPerWave, 0.12f) && endless.endlessSpeedStepWaves == 5 &&
+                Near(endless.endlessSpeedStepPercent, 0.02f),
+                "Endless must grow +18% HP and +12% attack per wave after 12, +2% speed every 5 waves from 17.");
+        }
+        if (c.ArmyOrderCount == 15)
+        {
+            HashSet<ArmyOrderKind> seen = new HashSet<ArmyOrderKind>();
+            for (int i = 0; i < c.ArmyOrderCount; i++)
+            {
+                ArmyOrderDefinition order = c.ArmyOrderList[i];
+                Expect(issues, order != null && !string.IsNullOrWhiteSpace(order.displayName) &&
+                    !string.IsNullOrWhiteSpace(order.effectText), "Army order " + i + " needs name and effect copy.");
+                if (order != null) seen.Add(order.kind);
+            }
+            Expect(issues, seen.Count == 15, "All 15 distinct army order kinds must be present.");
+        }
     }
 
     private static void CheckDifficulty(List<string> issues, DifficultyDefinition d, DifficultyTier tier,
@@ -200,8 +248,9 @@ public static class DefenseContentValidator
     }
 
     private static void CheckEnemy(List<string> issues, EnemyDefinition e, string name,
-        float hp, float speed, float damage, float interval, float range, int reduction, int bounty,
-        bool ranged, float splash)
+        float hp, float speed, float damage, float interval, float range, int bounty,
+        bool ranged, float splash, int physicalReduction, int physicalVulnerability,
+        int magicReduction, int magicVulnerability)
     {
         if (e == null) { issues.Add("Missing enemy " + name); return; }
         Expect(issues, e.displayName == name, "Enemy " + e.kind + " name must be " + name);
@@ -210,10 +259,13 @@ public static class DefenseContentValidator
         ExpectNear(issues, name + ".attackDamage", e.attackDamage, damage);
         ExpectNear(issues, name + ".attackInterval", e.attackInterval, interval);
         ExpectNear(issues, name + ".attackRange", e.attackRange, range);
-        Expect(issues, e.damageReductionPercent == reduction, "Enemy " + name + " reduction must be " + reduction + "%");
         Expect(issues, e.bounty == bounty, "Enemy " + name + " bounty must be " + bounty);
         Expect(issues, e.ranged == ranged, "Enemy " + name + " ranged flag must be " + ranged);
         ExpectNear(issues, name + ".splashRadius", e.splashRadius, splash);
+        Expect(issues, e.physicalReductionPercent == physicalReduction, "Enemy " + name + " physical reduction must be " + physicalReduction + "%");
+        Expect(issues, e.physicalVulnerabilityPercent == physicalVulnerability, "Enemy " + name + " physical vulnerability must be +" + physicalVulnerability + "%");
+        Expect(issues, e.magicReductionPercent == magicReduction, "Enemy " + name + " magic reduction must be " + magicReduction + "%");
+        Expect(issues, e.magicVulnerabilityPercent == magicVulnerability, "Enemy " + name + " magic vulnerability must be +" + magicVulnerability + "%");
     }
 
     private static int CheckWaves(List<string> issues, DefenseContent content)

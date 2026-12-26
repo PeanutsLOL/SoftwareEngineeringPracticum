@@ -23,7 +23,8 @@ public class HeroUnit : MonoBehaviour
         get
         {
             if (Definition == null || Definition.maxHp == null || Definition.maxHp.Length == 0) return 1f;
-            return Definition.maxHp[Mathf.Clamp(Level, 0, Definition.maxHp.Length - 1)];
+            float value = Definition.maxHp[Mathf.Clamp(Level, 0, Definition.maxHp.Length - 1)];
+            return Manager != null ? value * Manager.GetMaxHpMultiplier() : value;
         }
     }
 
@@ -32,7 +33,9 @@ public class HeroUnit : MonoBehaviour
         get
         {
             if (Definition == null || Definition.power == null || Definition.power.Length == 0) return 0f;
-            return Definition.power[Mathf.Clamp(Level, 0, Definition.power.Length - 1)];
+            return Manager != null
+                ? Manager.GetHeroPower(Definition, Level)
+                : Definition.power[Mathf.Clamp(Level, 0, Definition.power.Length - 1)];
         }
     }
 
@@ -41,7 +44,9 @@ public class HeroUnit : MonoBehaviour
         get
         {
             if (Definition == null || Definition.interval == null || Definition.interval.Length == 0) return 1f;
-            return Definition.interval[Mathf.Clamp(Level, 0, Definition.interval.Length - 1)];
+            return Manager != null
+                ? Manager.GetAttackInterval(Definition, Level)
+                : Definition.interval[Mathf.Clamp(Level, 0, Definition.interval.Length - 1)];
         }
     }
 
@@ -104,7 +109,11 @@ public class HeroUnit : MonoBehaviour
     private Vector3 healthBarOffset = new Vector3(0f, 2.2f, 0f);
     private float attackTimer;
     private int attacksMade;
+    private float stunRemaining;
     private const float TurnSpeedDegrees = 360f;
+
+    public bool IsStunned { get { return stunRemaining > 0f; } }
+    public float StunRemaining { get { return Mathf.Max(0f, stunRemaining); } }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry()
@@ -112,15 +121,16 @@ public class HeroUnit : MonoBehaviour
         All.Clear();
     }
 
-    public void Setup(HeroDefinition definition, HeroBattleManager manager, MapCube host, int startLevel)
+    public void Setup(HeroDefinition definition, HeroBattleManager manager, MapCube host, int startLevel, int paidCost = -1)
     {
         Definition = definition;
         Manager = manager;
         Host = host;
         Level = Mathf.Clamp(startLevel, 0, definition.maxHp.Length - 1);
         CurrentHp = MaxHp;
-        InvestedCost = definition.cost;
+        InvestedCost = paidCost >= 0 ? paidCost : definition.cost;
         IsAlive = true;
+        stunRemaining = 0f;
 
         if (!All.Contains(this)) All.Add(this);
         if (host != null) host.heroUnit = this;
@@ -170,6 +180,13 @@ public class HeroUnit : MonoBehaviour
 
         if (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
             return;
+        if (Manager != null && Manager.IsOrderChoiceOpen)
+            return;
+        if (stunRemaining > 0f)
+        {
+            stunRemaining = Mathf.Max(0f, stunRemaining - dt);
+            return;
+        }
 
         attackTimer -= dt;
 
@@ -200,7 +217,7 @@ public class HeroUnit : MonoBehaviour
         switch (Definition.kind)
         {
             case HeroKind.ShieldGuard:
-                target.TakeDamage(Power);
+                target.TakeDamage(Power, DamageType.Physical);
                 break;
 
             case HeroKind.Warrior:
@@ -282,7 +299,7 @@ public class HeroUnit : MonoBehaviour
 
     private void DealWarriorCleave(Enemy primary)
     {
-        primary.TakeDamage(Power);
+        primary.TakeDamage(Power, DamageType.Physical);
         int extra = Mathf.Max(0,
             Definition.cleaveTargets != null && Definition.cleaveTargets.Length > 0
                 ? Definition.cleaveTargets[Mathf.Clamp(Level, 0, Definition.cleaveTargets.Length - 1)] - 1
@@ -307,14 +324,14 @@ public class HeroUnit : MonoBehaviour
             Enemy e = nearby[i];
             if (e == null || e == primary || !e.IsAlive) continue;
             if (!Manager.IsInRange(this, e, CurrentRange)) continue;
-            e.TakeDamage(Power * secondaryFactor);
+            e.TakeDamage(Power * secondaryFactor, DamageType.Physical);
             hit++;
         }
     }
 
     private void DealCavalryAttack(Enemy primary)
     {
-        primary.TakeDamage(Power);
+        primary.TakeDamage(Power, DamageType.Physical);
         if (attacksMade % 3 != 0) return;
 
         float radius = Definition.aoeRadius != null && Definition.aoeRadius.Length > 0 &&
@@ -329,7 +346,7 @@ public class HeroUnit : MonoBehaviour
             Enemy e = nearby[i];
             if (e == null || e == primary || !e.IsAlive) continue;
             if (HeroBattleManager.FlatDistance(e.transform.position, primary.transform.position) > radius) continue;
-            e.TakeDamage(Power * factor);
+            e.TakeDamage(Power * factor, DamageType.Physical);
         }
     }
 
@@ -344,6 +361,19 @@ public class HeroUnit : MonoBehaviour
         CurrentHp = Mathf.Min(MaxHp, CurrentHp + amount);
     }
 
+    public void ApplyStun(float seconds)
+    {
+        if (!IsAlive || seconds <= 0f) return;
+        stunRemaining = Mathf.Max(stunRemaining, seconds);
+    }
+
+    /// <summary>铁壁令 raises max HP; the newly added headroom is also filled.</summary>
+    public void AddMaxHpDelta(float delta)
+    {
+        if (!IsAlive || delta <= 0f) return;
+        CurrentHp = Mathf.Min(MaxHp, CurrentHp + delta);
+    }
+
     public void TakeDamage(float amount)
     {
         if (!IsAlive || amount <= 0f) return;
@@ -354,14 +384,14 @@ public class HeroUnit : MonoBehaviour
     }
 
     /// <summary>Called by the manager after it has validated the purchase.</summary>
-    public void ApplyUpgrade()
+    public void ApplyUpgrade(int paidCost = -1)
     {
         if (Definition == null || IsMaxLevel) return;
         float oldMax = MaxHp;
         Level = Mathf.Min(Level + 1, Definition.maxHp.Length - 1);
         float delta = MaxHp - oldMax;
         CurrentHp = Mathf.Min(MaxHp, CurrentHp + delta);
-        InvestedCost += Definition.upgradeCost;
+        InvestedCost += paidCost >= 0 ? paidCost : Definition.upgradeCost;
     }
 
     private void Die()

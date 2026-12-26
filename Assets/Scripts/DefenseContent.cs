@@ -36,7 +36,40 @@ public enum DifficultyTier
 {
     Easy = 0,
     Normal = 1,
-    Hard = 2
+    Hard = 2,
+    Endless = 3
+}
+
+public enum DamageType
+{
+    Physical = 0,
+    Magic = 1
+}
+
+public enum TacticalSkillKind
+{
+    None = 0,
+    Oil = 1,
+    Rock = 2
+}
+
+public enum ArmyOrderKind
+{
+    Recruit = 0,
+    Forge = 1,
+    Salary = 2,
+    Bounty = 3,
+    Haste = 4,
+    Assault = 5,
+    Fortify = 6,
+    FarSight = 7,
+    Arcane = 8,
+    Piercing = 9,
+    Breaker = 10,
+    HolyLight = 11,
+    ArmorBreak = 12,
+    FireAttack = 13,
+    Supply = 14
 }
 
 [Serializable]
@@ -89,9 +122,22 @@ public class EnemyDefinition
     public float attackInterval;
     public float attackRange;
     public int damageReductionPercent;
+    public int physicalReductionPercent;
+    public int physicalVulnerabilityPercent;
+    public int magicReductionPercent;
+    public int magicVulnerabilityPercent;
     public int bounty;
     public bool ranged;
     public float splashRadius;
+    public bool isSupport;
+    public float healAmount;
+    public float healRadius;
+    public bool isBoss;
+    public float bossTriggerHealthPercent = 0.5f;
+    public float bossStunRadius = 4.5f;
+    public float bossStunDuration = 1.5f;
+    public int bossSummonCount = 4;
+    public EnemyKind bossSummonKind = EnemyKind.GoblinInfantry;
 }
 
 [Serializable]
@@ -104,6 +150,20 @@ public class DifficultyDefinition
     public float enemyHealthMultiplier = 1f;
     public float enemyAttackMultiplier = 1f;
     public int leakLimit;
+    public bool endless;
+    public float endlessHealthGrowthPerWave;
+    public float endlessAttackGrowthPerWave;
+    public int endlessSpeedStepWaves;
+    public float endlessSpeedStepPercent;
+}
+
+[Serializable]
+public class ArmyOrderDefinition
+{
+    public ArmyOrderKind kind;
+    public string displayName;
+    public string effectText;
+    public Color accent = Color.white;
 }
 
 [Serializable]
@@ -142,29 +202,50 @@ public class DefenseContent : ScriptableObject
     public float cavalrySplashRadius = 2.2f;
     public float cavalrySplashFactor = 0.5f;
     public float cleaveSecondaryFactor = 0.5f;
+    public int maxDeployedHeroes = 4;
+    public int earlyStartSecondsPerCoin = 2;
+    public int earlyStartMaxBonus = 12;
+    public int tacticalOilCost = 60;
+    public float tacticalOilRadius = 2.6f;
+    public float tacticalOilDamage = 55f;
+    public float tacticalOilBurnDuration = 3.5f;
+    public float tacticalOilBurnPerSecond = 18f;
+    public int tacticalOilUsesPerWave = 1;
+    public int tacticalRockCost = 80;
+    public float tacticalRockRadius = 3.0f;
+    public float tacticalRockDamage = 130f;
+    public float tacticalRockStunDuration = 1.8f;
+    public int tacticalRockUsesPerRun = 1;
+    public int armyOrderIntervalWaves = 3;
+    public int armyOrderChoices = 3;
 
     [Header("Roster and enemy book")]
     [SerializeField] private HeroDefinition[] heroList = new HeroDefinition[0];
     [SerializeField] private EnemyDefinition[] enemyList = new EnemyDefinition[0];
     [SerializeField] private DifficultyDefinition[] difficultyList = new DifficultyDefinition[0];
     [SerializeField] private WaveDefinition[] waveList = new WaveDefinition[0];
+    [SerializeField] private ArmyOrderDefinition[] armyOrderList = new ArmyOrderDefinition[0];
 
     public HeroDefinition[] HeroList { get { return heroList; } }
     public EnemyDefinition[] EnemyList { get { return enemyList; } }
     public DifficultyDefinition[] DifficultyList { get { return difficultyList; } }
     public WaveDefinition[] WaveList { get { return waveList; } }
+    public ArmyOrderDefinition[] ArmyOrderList { get { return armyOrderList; } }
     public int HeroCount { get { return heroList != null ? heroList.Length : 0; } }
     public int EnemyCount { get { return enemyList != null ? enemyList.Length : 0; } }
     public int DifficultyCount { get { return difficultyList != null ? difficultyList.Length : 0; } }
     public int WaveCount { get { return waveList != null ? waveList.Length : 0; } }
+    public int ArmyOrderCount { get { return armyOrderList != null ? armyOrderList.Length : 0; } }
 
     public void SetData(HeroDefinition[] heroes, EnemyDefinition[] enemies,
-        DifficultyDefinition[] difficulties, WaveDefinition[] waves)
+        DifficultyDefinition[] difficulties, WaveDefinition[] waves, ArmyOrderDefinition[] armyOrders = null)
     {
         heroList = heroes ?? new HeroDefinition[0];
         enemyList = enemies ?? new EnemyDefinition[0];
         difficultyList = difficulties ?? new DifficultyDefinition[0];
         waveList = waves ?? new WaveDefinition[0];
+        if (armyOrders != null) armyOrderList = armyOrders;
+        if (armyOrderList == null) armyOrderList = new ArmyOrderDefinition[0];
     }
 
     private void OnValidate()
@@ -173,6 +254,7 @@ public class DefenseContent : ScriptableObject
         if (enemyList == null) enemyList = new EnemyDefinition[0];
         if (difficultyList == null) difficultyList = new DifficultyDefinition[0];
         if (waveList == null) waveList = new WaveDefinition[0];
+        if (armyOrderList == null) armyOrderList = new ArmyOrderDefinition[0];
     }
 
     public HeroDefinition GetHero(HeroKind kind)
@@ -193,6 +275,13 @@ public class DefenseContent : ScriptableObject
     {
         for (int i = 0; i < difficultyList.Length; i++)
             if (difficultyList[i] != null && difficultyList[i].tier == tier) return difficultyList[i];
+        return null;
+    }
+
+    public ArmyOrderDefinition GetArmyOrder(ArmyOrderKind kind)
+    {
+        for (int i = 0; i < armyOrderList.Length; i++)
+            if (armyOrderList[i] != null && armyOrderList[i].kind == kind) return armyOrderList[i];
         return null;
     }
 

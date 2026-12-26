@@ -12,7 +12,11 @@ using UnityEngine;
 public static class HeroDefenseSetup
 {
     public const string ContentPath = "Assets/Resources/HeroDefenseContent.asset";
-    public const string ValidationPath = "E:/untiy/_work/hero_content_validation.txt";
+    public static string WorkDir
+    {
+        get { return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "..", "_work")); }
+    }
+    public static string ValidationPath { get { return Path.Combine(WorkDir, "hero_content_validation.txt"); } }
 
     private const string HeroPrefabRoot = "Assets/Art/Characters/KayKit_Adventurers/Prefabs/";
 
@@ -34,20 +38,36 @@ public static class HeroDefenseSetup
             AssetDatabase.CreateAsset(content, ContentPath);
         }
 
-        content.startingMoney = 350;
+        content.startingMoney = 280;
         content.firstWaveDelay = 25f;
         content.prepDuration = 15f;
         content.prepHealPerSecond = 0.02f;
         content.salaryInterval = 20f;
         content.salaryAmount = 20;
         content.meleeBlockRange = 1.5f;
-        content.retreatRefundPercent = 80;
+        content.retreatRefundPercent = 60;
         content.retreatCooldown = 8f;
         content.cavalrySplashRadius = 2.2f;
         content.cavalrySplashFactor = 0.5f;
         content.cleaveSecondaryFactor = 0.5f;
+        content.maxDeployedHeroes = 4;
+        content.earlyStartSecondsPerCoin = 2;
+        content.earlyStartMaxBonus = 12;
+        content.tacticalOilCost = 60;
+        content.tacticalOilRadius = 2.6f;
+        content.tacticalOilDamage = 55f;
+        content.tacticalOilBurnDuration = 3.5f;
+        content.tacticalOilBurnPerSecond = 18f;
+        content.tacticalOilUsesPerWave = 1;
+        content.tacticalRockCost = 80;
+        content.tacticalRockRadius = 3.0f;
+        content.tacticalRockDamage = 130f;
+        content.tacticalRockStunDuration = 1.8f;
+        content.tacticalRockUsesPerRun = 1;
+        content.armyOrderIntervalWaves = 3;
+        content.armyOrderChoices = 3;
 
-        content.SetData(BuildHeroes(), BuildEnemies(), BuildDifficulties(), BuildWaves());
+        content.SetData(BuildHeroes(), BuildEnemies(), BuildDifficulties(), BuildWaves(), BuildArmyOrders());
         EditorUtility.SetDirty(content);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -59,7 +79,7 @@ public static class HeroDefenseSetup
         DefenseContent content = AssetDatabase.LoadAssetAtPath<DefenseContent>(ContentPath);
         string report;
         bool ok = DefenseContentValidator.Validate(content, out report);
-        Directory.CreateDirectory("E:/untiy/_work");
+        Directory.CreateDirectory(WorkDir);
         File.WriteAllText(ValidationPath, report);
         Debug.Log(report);
         if (!ok) throw new InvalidOperationException("Hero defense content validation failed. See " + ValidationPath);
@@ -102,6 +122,14 @@ public static class HeroDefenseSetup
             Check(issues, CampaignProgress.ClearedLevels == 3, "Hard clear must advance cleared count to 3.");
             Check(issues, CampaignProgress.SelectedDifficulty == DifficultyTier.Hard,
                 "A completed tier must remain selected for Retry.");
+            Check(issues, CampaignProgress.IsUnlocked(DifficultyTier.Endless), "Hard clear must unlock Endless.");
+            CampaignProgress.SelectedDifficulty = DifficultyTier.Endless;
+            Check(issues, CampaignProgress.SelectedDifficulty == DifficultyTier.Endless,
+                "Unlocked Endless must be selectable.");
+            CampaignProgress.RecordEndlessWave(17);
+            Check(issues, CampaignProgress.BestEndlessWave == 17, "Endless best wave must be saved.");
+            CampaignProgress.RecordEndlessWave(12);
+            Check(issues, CampaignProgress.BestEndlessWave == 17, "Endless best record must keep the maximum.");
         }
         finally
         {
@@ -120,7 +148,7 @@ public static class HeroDefenseSetup
             for (int i = 0; i < issues.Count; i++) report.AppendLine("ISSUE: " + issues[i]);
             report.AppendLine("RESULT: FAILED");
         }
-        File.WriteAllText("E:/untiy/_work/hero_progress_validation.txt", report.ToString());
+        File.WriteAllText(Path.Combine(WorkDir, "hero_progress_validation.txt"), report.ToString());
         Debug.Log(report.ToString());
         if (issues.Count > 0) throw new InvalidOperationException("Campaign progress validation failed.");
     }
@@ -201,24 +229,23 @@ public static class HeroDefenseSetup
     {
         return new[]
         {
-            Enemy(EnemyKind.GoblinInfantry, "哥布林步兵", "步", "近战 · 又多又快", "Enemy3", 46f, 3.0f, 11f, 1.0f,
-                1.2f, 0, 3, false, 0f, 0.72f, Hex(0xC7E7AE)),
+            Enemy(EnemyKind.GoblinInfantry, "哥布林步兵", "步", "近战 · 群体", "Enemy3", 46f, 3.8f, 11f, 1.0f,
+                1.2f, 0, 3, false, 0f, 0.72f, Hex(0xC7E7AE), 0, 10, 0, 0),
             Enemy(EnemyKind.OrcAxe, "兽人斧手", "斧", "近战 · 高攻慢刀", "Enemy2", 175f, 1.7f, 36f, 1.8f,
-                1.4f, 0, 8, false, 0f, 0.94f, Hex(0xF2C6A2)),
+                1.4f, 10, 8, false, 0f, 0.94f, Hex(0xF2C6A2), 10, 0, 0, 10),
             Enemy(EnemyKind.FallenKnightSquire, "堕落骑士侍从", "骑", "近战肉盾 · 45% 减伤", "Enemy4", 380f, 1.4f,
-                26f, 1.6f, 1.5f, 45, 15, false, 0f, 0.94f, Hex(0xAABEDC)),
+                26f, 1.6f, 1.5f, 45, 15, false, 0f, 0.94f, Hex(0xAABEDC), 45, 0, 0, 20),
             Enemy(EnemyKind.GoblinArcher, "哥布林弓手", "弓", "远程 · 血少，5.0 射程", "Enemy3", 70f, 2.2f,
-                22f, 1.5f, 5.0f, 0, 6, true, 0f, 0.68f, Hex(0x9ED58D)),
-            Enemy(EnemyKind.OrcShaman, "兽人萨满", "萨", "远程法术 · 1.8 范围溅射", "Enemy2", 140f, 1.5f,
-                30f, 2.4f, 5.5f, 0, 12, true, 1.8f, 0.88f, Hex(0xBCA4EF)),
-            Enemy(EnemyKind.OgreChieftain, "食人魔酋长", "酋", "精英 · 20% 减伤", "Enemy4", 1300f, 1.0f,
-                70f, 1.8f, 1.8f, 20, 60, false, 0f, 1.45f, Hex(0xF19A8B))
+                22f, 1.5f, 5.0f, 0, 6, true, 0f, 0.68f, Hex(0x9ED58D), 0, 15, 0, 0),
+            OrcShaman(),
+            OgreChieftain()
         };
     }
 
     private static EnemyDefinition Enemy(EnemyKind kind, string name, string glyph, string tagline,
         string prefabName, float hp, float speed, float damage, float interval, float range, int reduction,
-        int bounty, bool ranged, float splash, float visualScale, Color tint)
+        int bounty, bool ranged, float splash, float visualScale, Color tint,
+        int physicalReduction, int physicalVulnerability, int magicReduction, int magicVulnerability)
     {
         EnemyDefinition enemy = new EnemyDefinition
         {
@@ -235,10 +262,37 @@ public static class HeroDefenseSetup
             attackInterval = interval,
             attackRange = range,
             damageReductionPercent = reduction,
+            physicalReductionPercent = physicalReduction,
+            physicalVulnerabilityPercent = physicalVulnerability,
+            magicReductionPercent = magicReduction,
+            magicVulnerabilityPercent = magicVulnerability,
             bounty = bounty,
             ranged = ranged,
             splashRadius = splash
         };
+        return enemy;
+    }
+
+    private static EnemyDefinition OrcShaman()
+    {
+        EnemyDefinition enemy = Enemy(EnemyKind.OrcShaman, "兽人萨满", "萨", "远程 · 纯辅助", "Enemy2", 140f, 1.5f,
+            0f, 2.6f, 4.0f, 10, 12, false, 0f, 0.88f, Hex(0xBCA4EF), 10, 0, 30, 0);
+        enemy.isSupport = true;
+        enemy.healAmount = 50f;
+        enemy.healRadius = 4.0f;
+        return enemy;
+    }
+
+    private static EnemyDefinition OgreChieftain()
+    {
+        EnemyDefinition enemy = Enemy(EnemyKind.OgreChieftain, "食人魔酋长", "酋", "近战 · Boss", "Enemy4", 1300f, 1.0f,
+            70f, 1.8f, 1.8f, 20, 60, false, 0f, 1.45f, Hex(0xF19A8B), 20, 0, 20, 0);
+        enemy.isBoss = true;
+        enemy.bossTriggerHealthPercent = 0.5f;
+        enemy.bossStunRadius = 4.5f;
+        enemy.bossStunDuration = 1.5f;
+        enemy.bossSummonCount = 4;
+        enemy.bossSummonKind = EnemyKind.GoblinInfantry;
         return enemy;
     }
 
@@ -247,15 +301,16 @@ public static class HeroDefenseSetup
         return new[]
         {
             Difficulty(DifficultyTier.Easy, "简单", "先熟悉英雄与站位", "敌人更弱，可漏 5 只。始终开放。", 0.8f, 0.8f, 5),
-            Difficulty(DifficultyTier.Normal, "正常", "标准防线，正面迎战", "标准数值，可漏 3 只。通关简单后解锁。", 1f, 1f, 3),
-            Difficulty(DifficultyTier.Hard, "困难", "多漏一只，防线即破", "敌人更厚、更痛，可漏 1 只。通关正常后解锁。", 1.35f, 1.2f, 1)
+            Difficulty(DifficultyTier.Normal, "正常", "标准防线，正面迎战", "标准生命 ×1.70 攻击，可漏 3 只。通关简单后解锁。", 1f, 1.7f, 3),
+            Difficulty(DifficultyTier.Hard, "困难", "多漏一只，防线即破", "生命 ×1.55、攻击 ×1.70，可漏 1 只。通关正常后解锁。", 1.55f, 1.7f, 1),
+            Difficulty(DifficultyTier.Endless, "无尽", "敌潮无休，挑战最高波次", "继承困难倍率，第 13 波起逐波变强；漏 1 只即败。通关困难后解锁。", 1.55f, 1.7f, 0)
         };
     }
 
     private static DifficultyDefinition Difficulty(DifficultyTier tier, string name, string subtitle,
         string description, float hpMultiplier, float attackMultiplier, int leakLimit)
     {
-        return new DifficultyDefinition
+        DifficultyDefinition definition = new DifficultyDefinition
         {
             tier = tier,
             displayName = name,
@@ -264,6 +319,48 @@ public static class HeroDefenseSetup
             enemyHealthMultiplier = hpMultiplier,
             enemyAttackMultiplier = attackMultiplier,
             leakLimit = leakLimit
+        };
+        if (tier == DifficultyTier.Endless)
+        {
+            definition.endless = true;
+            definition.endlessHealthGrowthPerWave = 0.18f;
+            definition.endlessAttackGrowthPerWave = 0.12f;
+            definition.endlessSpeedStepWaves = 5;
+            definition.endlessSpeedStepPercent = 0.02f;
+        }
+        return definition;
+    }
+
+    private static ArmyOrderDefinition[] BuildArmyOrders()
+    {
+        return new[]
+        {
+            Order(ArmyOrderKind.Recruit, "募兵令", "部署费用 ×0.85 / 层", 0x8FC6A8),
+            Order(ArmyOrderKind.Forge, "铸兵令", "升级费用 ×0.85 / 层", 0xD8B57A),
+            Order(ArmyOrderKind.Salary, "军饷令", "每 20 秒军饷 +5 / 层", 0xF0D487),
+            Order(ArmyOrderKind.Bounty, "赏金令", "击杀赏金 +20% / 层", 0xF0CF77),
+            Order(ArmyOrderKind.Haste, "疾风令", "全体攻击速度 +10% / 层", 0xB6D9E8),
+            Order(ArmyOrderKind.Assault, "强袭令", "全体英雄攻击 +15% / 层", 0xF0A07A),
+            Order(ArmyOrderKind.Fortify, "铁壁令", "全体生命上限 +20% / 层", 0x91B8D9),
+            Order(ArmyOrderKind.FarSight, "远望令", "全体射程 +10% / 层", 0xA9C7DD),
+            Order(ArmyOrderKind.Arcane, "奥术令", "法师攻击 +25% / 层", 0xC3A0F0),
+            Order(ArmyOrderKind.Piercing, "穿杨令", "射手攻击 +25% / 层", 0xC8DD9B),
+            Order(ArmyOrderKind.Breaker, "破阵令", "近战英雄攻击 +25% / 层", 0xF1B27B),
+            Order(ArmyOrderKind.HolyLight, "圣光令", "奶妈治疗 +30% / 层", 0x9CDCC7),
+            Order(ArmyOrderKind.ArmorBreak, "破甲令", "敌人受到的所有伤害 +8% / 层", 0xE2B09A),
+            Order(ArmyOrderKind.FireAttack, "火攻令", "火油与落石伤害 +25% / 层", 0xF29B68),
+            Order(ArmyOrderKind.Supply, "补给令", "每清一波额外 +25 军饷 / 层", 0xDBD28A)
+        };
+    }
+
+    private static ArmyOrderDefinition Order(ArmyOrderKind kind, string name, string effect, int rgb)
+    {
+        return new ArmyOrderDefinition
+        {
+            kind = kind,
+            displayName = name,
+            effectText = effect,
+            accent = Hex(rgb)
         };
     }
 

@@ -381,7 +381,8 @@ public class HeroBattleHud : MonoBehaviour
         leakText.text = battle.LeakLimit <= 0
             ? "漏怪  " + battle.Leaked + " · 不可漏"
             : "漏怪  " + battle.Leaked + " / " + battle.LeakLimit;
-        leakText.color = battle.Leaked >= battle.LeakLimit && battle.LeakLimit > 0
+        bool leakDanger = battle.LeakLimit > 0 ? battle.Leaked >= battle.LeakLimit : battle.Leaked > 0;
+        leakText.color = leakDanger
             ? FlatUi.Hex("F0A59B")
             : FlatUi.InkSoft;
         if (battle.Difficulty != null)
@@ -1210,7 +1211,10 @@ public class HeroBattleHud : MonoBehaviour
             : victory
             ? "第 " + battle.TotalWaves + " 波已击退，王城安然无恙。"
             : "漏怪超过上限，王城陷落。";
-        resultReward.text = "击退 " + battle.Kills + "  ·  漏怪 " + battle.Leaked + " / " + battle.LeakLimit +
+        string leakSummary = battle.LeakLimit > 0
+            ? battle.Leaked + " / " + battle.LeakLimit
+            : battle.Leaked + "（禁止漏怪）";
+        resultReward.text = "击退 " + battle.Kills + "  ·  漏怪 " + leakSummary +
                             "  ·  坚守 " + (battle.IsEndless
                                 ? battle.WavesCleared + " 波（无尽）"
                                 : battle.WavesCleared + " / " + battle.TotalWaves + " 波");

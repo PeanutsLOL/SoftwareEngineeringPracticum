@@ -217,6 +217,12 @@ public class TacticalUpdateVerifyRunner : MonoBehaviour
             ResetOrderStacks();
             for (int i = 0; i < owned.Count; i++) GetStacks()[ (int)owned[i] ] = 1;
             Invoke(battle, "BeginArmyOrderChoice");
+            if (round == 0)
+            {
+                yield return null;
+                GameObject orderPanel = GameObject.Find("ArmyOrderOverlay");
+                Check(orderPanel != null && orderPanel.activeInHierarchy, "army order tri-choice overlay is shown in the HUD");
+            }
             Check(battle.IsOrderChoiceOpen && battle.OrderChoices.Count == 3, "army order choice opens with three cards, round " + round);
             HashSet<ArmyOrderKind> inRound = new HashSet<ArmyOrderKind>();
             for (int i = 0; i < battle.OrderChoices.Count; i++)

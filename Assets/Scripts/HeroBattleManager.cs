@@ -402,6 +402,7 @@ public class HeroBattleManager : MonoBehaviour
 
     private void HandleMapInput()
     {
+        if (IsOrderChoiceOpen) return;
         if (IsAimingSkill)
         {
             if (Input.GetMouseButtonDown(1)) CancelSkillAim();
@@ -1260,9 +1261,7 @@ public class HeroBattleManager : MonoBehaviour
             GameObject go = new GameObject("ManualLockMarker_" + kind);
             lockMarkers[index] = go.AddComponent<ManualLockMarker>();
         }
-        lockMarkers[index].SetTarget(target, kind == HeroKind.Archer
-            ? new Color(0.96f, 0.74f, 0.28f, 1f)
-            : new Color(0.78f, 0.55f, 0.98f, 1f));
+        lockMarkers[index].SetTarget(target, new Color(0.96f, 0.74f, 0.28f, 1f));
     }
 
     private void UpdateManualLocks()

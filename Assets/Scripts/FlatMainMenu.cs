@@ -50,7 +50,7 @@ public class FlatMainMenu : MonoBehaviour
 
         footerLeft = FlatUi.CreateText(root, "FooterLeft", "部署英雄 · 布置防线 · 撑过敌潮", 24, FlatUi.InkMuted,
             TextAnchor.MiddleLeft, new Vector2(-425f, -415f), new Vector2(760f, 44f));
-        footerRight = FlatUi.CreateText(root, "FooterRight", "简单 · 正常 · 困难", 24, FlatUi.InkMuted,
+        footerRight = FlatUi.CreateText(root, "FooterRight", "简单 · 正常 · 困难 · 无尽", 24, FlatUi.InkMuted,
             TextAnchor.MiddleRight, new Vector2(425f, -415f), new Vector2(760f, 44f));
 
         modalRoot = FlatUi.Stretch("ModalRoot", canvas.transform);
@@ -215,13 +215,13 @@ public class FlatMainMenu : MonoBehaviour
         Image card = FlatUi.CreateSurface(panel, "RulesCard", new Vector2(0f, -55f), new Vector2(1280f, 510f), FlatUi.GreenDock, false);
         string[] lines =
         {
-            "01   选中英雄后点可部署格，即可部署；每位英雄同时只能在场一个。",
-            "02   近战只能站石路，远程与奶妈只能站塔墙；石路近战会拦路。",
-            "03   英雄可升 1 级，升级在本局永久保留。主动退下返还 80%，冷却 8 秒。",
-            "04   阵亡后需等待各自的冷却时间。远程敌人会停下来攻击范围内的英雄。",
-            "05   首波准备 25 秒，之后每波清完准备 15 秒并缓慢回复生命。",
-            "06   每 20 秒得 20 军饷；漏怪超过该难度上限即失败，守住 12 波获胜。",
-            "07   通关简单解锁正常，通关正常解锁困难；再次挑战会保留所选难度。"
+            "01   每位英雄同时只能在场一个，全队最多上阵 4 人；近战站石路可拦路。",
+            "02   英雄可升 1 级并整局保留；主动退下返还 60%，冷却 8 秒。",
+            "03   首波准备 25 秒，之后每波准备 15 秒并回复生命；按 T 可提前开战。",
+            "04   战斗阶段按 Q 火油、E 落石：瞄准地面释放。法师造成魔法伤害，其余物理。",
+            "05   每清 3 波三选一军令，立即生效并整局保留；无尽可叠层。",
+            "06   每 20 秒得军饷；漏怪超过上限即失败，常规难度守住 12 波获胜。",
+            "07   通关困难解锁无尽：第 13 波起逐波变强，最高到达波次自动记录。"
         };
         for (int i = 0; i < lines.Length; i++)
         {

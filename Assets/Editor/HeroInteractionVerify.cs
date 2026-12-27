@@ -342,7 +342,7 @@ public class HeroInteractionVerifyRunner : MonoBehaviour
             yield break;
         }
         yield return new WaitForSecondsRealtime(0.45f);
-        Check(battle.Money == 350 && battle.Leaked == 0 && battle.WavesCleared == 0,
+        Check(battle.Money == 280 && battle.Leaked == 0 && battle.WavesCleared == 0,
             "the restarted battle starts with clean resources and wave state (money=" + battle.Money +
             ", leaked=" + battle.Leaked + ", wave=" + battle.CurrentWave +
             ", cleared=" + battle.WavesCleared + ")");

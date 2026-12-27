@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Globalization;
 
 /// <summary>
 /// Runtime-built main menu in the reference's flat green / grey language.
@@ -50,7 +51,7 @@ public class FlatMainMenu : MonoBehaviour
 
         footerLeft = FlatUi.CreateText(root, "FooterLeft", "部署英雄 · 布置防线 · 撑过敌潮", 24, FlatUi.InkMuted,
             TextAnchor.MiddleLeft, new Vector2(-425f, -415f), new Vector2(760f, 44f));
-        footerRight = FlatUi.CreateText(root, "FooterRight", "简单 · 正常 · 困难", 24, FlatUi.InkMuted,
+        footerRight = FlatUi.CreateText(root, "FooterRight", "简单 · 正常 · 困难 · 无尽", 24, FlatUi.InkMuted,
             TextAnchor.MiddleRight, new Vector2(425f, -415f), new Vector2(760f, 44f));
 
         modalRoot = FlatUi.Stretch("ModalRoot", canvas.transform);
@@ -165,15 +166,23 @@ public class FlatMainMenu : MonoBehaviour
     {
         BuildModalHeader(panel, "图鉴");
 
-        FlatUi.CreateButton(panel, "HeroesTab", "英雄", new Vector2(-500f, 245f), new Vector2(240f, 58f), 30,
-            codexTab == "heroes" ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary,
-            () => { codexTab = "heroes"; RebuildModal(); });
-        FlatUi.CreateButton(panel, "RulesTab", "玩法", new Vector2(-230f, 245f), new Vector2(240f, 58f), 30,
-            codexTab == "rules" ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary,
-            () => { codexTab = "rules"; RebuildModal(); });
+        string[] ids = { "HeroesTab", "EnemiesTab", "OrdersTab", "SkillsTab", "RulesTab" };
+        string[] keys = { "heroes", "enemies", "orders", "skills", "rules" };
+        string[] labels = { "英雄", "敌人", "军令", "技能", "玩法" };
+        float[] xs = { -500f, -250f, 0f, 250f, 500f };
+        for (int i = 0; i < keys.Length; i++)
+        {
+            string key = keys[i];
+            FlatUi.CreateButton(panel, ids[i], labels[i], new Vector2(xs[i], 245f), new Vector2(240f, 58f), 30,
+                codexTab == key ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary,
+                () => { codexTab = key; RebuildModal(); });
+        }
 
-        if (codexTab == "heroes") BuildHeroCodex(panel);
-        else BuildRulesCodex(panel);
+        if (codexTab == "enemies") BuildEnemyCodex(panel);
+        else if (codexTab == "orders") BuildOrdersCodex(panel);
+        else if (codexTab == "skills") BuildSkillsCodex(panel);
+        else if (codexTab == "rules") BuildRulesCodex(panel);
+        else BuildHeroCodex(panel);
     }
 
     private void BuildHeroCodex(Transform panel)
@@ -203,31 +212,256 @@ public class FlatMainMenu : MonoBehaviour
                 new Vector2(-5f, 48f), new Vector2(390f, 40f));
             FlatUi.CreateText(card.transform, "Tagline", hero.tagline, 20, accent, TextAnchor.MiddleRight,
                 new Vector2(235f, 48f), new Vector2(140f, 34f));
-            FlatUi.CreateText(card.transform, "Cost", "部署 ¥" + hero.cost + "  ·  升级 ¥" + hero.upgradeCost, 20, FlatUi.InkMuted,
-                TextAnchor.MiddleLeft, new Vector2(-5f, 16f), new Vector2(390f, 28f));
-            FlatUi.CreateText(card.transform, "Special", hero.specialText, 18, FlatUi.InkSoft, TextAnchor.MiddleLeft,
-                new Vector2(50f, -38f), new Vector2(500f, 78f), true);
+            string school = hero.kind == HeroKind.Mage ? "法术输出"
+                : hero.kind == HeroKind.Cleric ? "治疗" : "物理输出";
+            string costText = "部署 ¥" + hero.cost + " · 升级 ¥" + hero.upgradeCost + " · " + school
+                + " · 冷却 " + Number(content.retreatCooldown) + "s";
+            FlatUi.CreateText(card.transform, "Cost", costText, 18, FlatUi.InkMuted,
+                TextAnchor.MiddleLeft, new Vector2(-5f, 15f), new Vector2(400f, 26f));
+
+            string attackLabel = hero.kind == HeroKind.Cleric ? "治疗 " : "攻击 ";
+            string stats = "生命 " + hero.maxHp[0] + "→" + hero.maxHp[1]
+                + " · " + attackLabel + Number(hero.power[0]) + "→" + Number(hero.power[1])
+                + " · 间隔 " + Number(hero.interval[0]) + "s→" + Number(hero.interval[1]) + "s"
+                + " · 射程 " + Number(hero.range[0]) + "→" + Number(hero.range[1]);
+            FlatUi.CreateText(card.transform, "Stats", stats, 15, FlatUi.InkSoft, TextAnchor.MiddleLeft,
+                new Vector2(20f, -11f), new Vector2(445f, 22f));
+            FlatUi.CreateText(card.transform, "Special", hero.specialText, 16, FlatUi.InkSoft, TextAnchor.MiddleLeft,
+                new Vector2(50f, -52f), new Vector2(500f, 52f), true);
         }
+    }
+
+    private void BuildEnemyCodex(Transform panel)
+    {
+        if (content == null || content.EnemyCount == 0)
+        {
+            FlatUi.CreateText(panel, "MissingContent", "敌人数据暂未载入，请重新生成图鉴数据。", 32, FlatUi.InkSoft,
+                TextAnchor.MiddleCenter, new Vector2(0f, -50f), new Vector2(1100f, 80f));
+            return;
+        }
+
+        for (int i = 0; i < content.EnemyCount; i++)
+        {
+            EnemyDefinition enemy = content.EnemyList[i];
+            int column = i % 2;
+            int row = i / 2;
+            Vector2 position = new Vector2(column == 0 ? -325f : 325f, 110f - row * 172f);
+            Image card = FlatUi.CreateSurface(panel, "EnemyCard" + i, position, new Vector2(630f, 170f), FlatUi.GreenDock, false);
+
+            Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-257f, 0f), new Vector2(78f, 78f),
+                new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.22f), false);
+            string glyph = string.IsNullOrEmpty(enemy.glyph)
+                ? enemy.displayName.Substring(0, 1) : enemy.glyph;
+            FlatUi.CreateText(chip.transform, "Glyph", glyph, 38, FlatUi.Ink,
+                TextAnchor.MiddleCenter, Vector2.zero, new Vector2(74f, 70f));
+
+            FlatUi.CreateText(card.transform, "Name", enemy.displayName, 29, FlatUi.Ink,
+                TextAnchor.MiddleLeft, new Vector2(-5f, 48f), new Vector2(390f, 40f));
+            FlatUi.CreateText(card.transform, "Tagline", enemy.tagline, 16, FlatUi.Gold,
+                TextAnchor.MiddleRight, new Vector2(155f, 48f), new Vector2(240f, 32f));
+
+            string stats = "生命 " + Number(enemy.maxHp) + " · 攻击 " + Number(enemy.attackDamage)
+                + " · 间隔 " + Number(enemy.attackInterval) + "s · 速度 " + Number(enemy.moveSpeed)
+                + " · 射程 " + Number(enemy.attackRange);
+            FlatUi.CreateText(card.transform, "Stats", stats, 15, FlatUi.InkSoft, TextAnchor.MiddleLeft,
+                new Vector2(25f, -9f), new Vector2(450f, 22f));
+
+            string meta = "物抗 " + enemy.physicalDamageReductionPercent + "% · 法抗 "
+                + enemy.magicalDamageReductionPercent + "% · 受物伤 +"
+                + enemy.physicalDamageAmplificationPercent + "% · 受法伤 +"
+                + enemy.magicalDamageAmplificationPercent + "% · 赏金 ¥" + enemy.bounty;
+            FlatUi.CreateText(card.transform, "Meta", meta, 14, FlatUi.InkMuted, TextAnchor.MiddleLeft,
+                new Vector2(25f, -31f), new Vector2(450f, 22f));
+
+            FlatUi.CreateText(card.transform, "Special", EnemySpecialText(enemy), 15, FlatUi.InkSoft,
+                TextAnchor.MiddleLeft, new Vector2(50f, -59f), new Vector2(500f, 44f), true);
+        }
+    }
+
+    private void BuildOrdersCodex(Transform panel)
+    {
+        if (content == null || content.ArmyOrderCount == 0)
+        {
+            FlatUi.CreateText(panel, "MissingContent", "军令数据暂未载入，请重新生成图鉴数据。", 32, FlatUi.InkSoft,
+                TextAnchor.MiddleCenter, new Vector2(0f, -50f), new Vector2(1100f, 80f));
+            return;
+        }
+
+        for (int i = 0; i < content.ArmyOrderCount; i++)
+        {
+            ArmyOrderDefinition order = content.ArmyOrderList[i];
+            int column = i % 3;
+            int row = i / 3;
+            float x = column == 0 ? -428f : column == 1 ? 0f : 428f;
+            Vector2 position = new Vector2(x, 147f - row * 102f);
+            Image card = FlatUi.CreateSurface(panel, "OrderCard" + i, position, new Vector2(408f, 96f), FlatUi.GreenDock, false);
+
+            Color accent = order.accent.a > 0.01f ? order.accent : FlatUi.Gold;
+            Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-158f, 0f), new Vector2(64f, 64f),
+                new Color(accent.r, accent.g, accent.b, 0.22f), false);
+            FlatUi.CreateText(chip.transform, "Glyph", string.IsNullOrEmpty(order.glyph) ? "令" : order.glyph,
+                31, FlatUi.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(60f, 58f));
+            FlatUi.CreateText(card.transform, "Name", order.displayName, 24, FlatUi.Ink,
+                TextAnchor.MiddleLeft, new Vector2(24f, 21f), new Vector2(284f, 30f));
+            FlatUi.CreateText(card.transform, "Description", order.description, 16, FlatUi.InkSoft,
+                TextAnchor.UpperLeft, new Vector2(24f, -13f), new Vector2(284f, 44f), true);
+        }
+
+        FlatUi.CreateText(panel, "OrdersNote",
+            "每 " + content.armyOrderEveryWaves + " 波 · " + content.armyOrderChoices
+                + " 选 1 · 立即生效并整局保留 · 无尽可无限叠层",
+            18, FlatUi.InkMuted, TextAnchor.MiddleLeft, new Vector2(-240f, -334f), new Vector2(760f, 32f));
+    }
+
+    private void BuildSkillsCodex(Transform panel)
+    {
+        if (content == null)
+        {
+            FlatUi.CreateText(panel, "MissingContent", "技能数据暂未载入，请重新生成图鉴数据。", 32, FlatUi.InkSoft,
+                TextAnchor.MiddleCenter, new Vector2(0f, -50f), new Vector2(1100f, 80f));
+            return;
+        }
+
+        float burnTotal = content.fireOilBurnDamagePerSecond * content.fireOilBurnDuration;
+        string fireDescription = "点击任意地面，" + Number(content.fireOilRadius) + " 格内的敌人立刻受到 "
+            + Number(content.fireOilDamage) + " 点法术伤害，并灼烧 " + Number(content.fireOilBurnDuration)
+            + " 秒，每秒 " + Number(content.fireOilBurnDamagePerSecond) + " 点法术伤害（合计 "
+            + Number(burnTotal) + " 点）。";
+        BuildSkillCard(panel, "FireOilCard", "火", "火油", new Color(0.93f, 0.55f, 0.30f),
+            "军饷 ¥" + content.fireOilCost, "每波 " + content.fireOilUsesPerWave + " 次 · 仅战斗中使用",
+            fireDescription, "点技能按钮，再点地面释放；右键 / Esc 可取消瞄准。", new Vector2(-323f, 65f));
+
+        string rockDescription = "点击任意地面，" + Number(content.rockfallRadius) + " 格内的敌人受到 "
+            + Number(content.rockfallDamage) + " 点物理伤害，并眩晕 " + Number(content.rockfallStunSeconds) + " 秒。";
+        BuildSkillCard(panel, "RockfallCard", "落", "落石", new Color(0.77f, 0.80f, 0.45f),
+            "军饷 ¥" + content.rockfallCost, "本场 " + content.rockfallUsesPerBattle + " 次 · 仅战斗中使用",
+            rockDescription, "点技能按钮，再点地面释放；右键 / Esc 可取消瞄准。", new Vector2(323f, 65f));
+
+        Image help = FlatUi.CreateSurface(panel, "SkillHelpCard", new Vector2(0f, -206f), new Vector2(1280f, 200f),
+            FlatUi.GreenDock, false);
+        FlatUi.CreateText(help.transform, "HelpTitle", "操作提示", 26, FlatUi.Ink, TextAnchor.MiddleLeft,
+            new Vector2(-360f, 70f), new Vector2(500f, 32f));
+        string[] hints =
+        {
+            "01  点英雄卡 → 点布防格 → 点 √ 确认部署；红格不可站，点 × 或右键取消。",
+            "02  点击已部署英雄可升级或退下；主动退下返还已投入的 60%，冷却 8 秒。",
+            "03  技能：Q 火油、E 落石，点技能后点地面；右键 / Esc 取消。T 提前开战；右上角为主菜单 / 重新挑战 / 设置 / 暂停 / 加速。",
+            "04  视角：WASD / 方向键平移，空格 / Ctrl 升降，滚轮缩放，右键拖动旋转，Shift 快移。"
+        };
+        for (int i = 0; i < hints.Length; i++)
+        {
+            FlatUi.CreateText(help.transform, "Hint" + i, hints[i], 18, FlatUi.InkSoft, TextAnchor.MiddleLeft,
+                new Vector2(0f, 30f - i * 30f), new Vector2(1160f, 26f));
+        }
+    }
+
+    private void BuildSkillCard(Transform panel, string cardName, string glyph, string title, Color accent,
+        string costText, string limitText, string description, string hint, Vector2 position)
+    {
+        Image card = FlatUi.CreateSurface(panel, cardName, position, new Vector2(630f, 260f), FlatUi.GreenDock, false);
+        FlatUi.CreateSurface(card.transform, "Accent", new Vector2(0f, 126f), new Vector2(180f, 4f), accent, false);
+        Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-256f, 40f), new Vector2(74f, 74f),
+            new Color(accent.r, accent.g, accent.b, 0.22f), false);
+        FlatUi.CreateText(chip.transform, "Glyph", glyph, 34, FlatUi.Ink, TextAnchor.MiddleCenter,
+            Vector2.zero, new Vector2(70f, 66f));
+        FlatUi.CreateText(card.transform, "Name", title, 34, FlatUi.Ink, TextAnchor.MiddleLeft,
+            new Vector2(-60f, 78f), new Vector2(300f, 44f));
+        FlatUi.CreateText(card.transform, "Cost", costText, 23, FlatUi.Gold, TextAnchor.MiddleRight,
+            new Vector2(238f, 78f), new Vector2(130f, 40f));
+        FlatUi.CreateText(card.transform, "Limit", limitText, 19, FlatUi.InkMuted, TextAnchor.MiddleLeft,
+            new Vector2(30f, 39f), new Vector2(470f, 28f));
+        FlatUi.CreateText(card.transform, "Description", description, 20, FlatUi.InkSoft, TextAnchor.UpperLeft,
+            new Vector2(30f, -20f), new Vector2(470f, 88f), true);
+        FlatUi.CreateText(card.transform, "Hint", hint, 17, FlatUi.InkMuted, TextAnchor.MiddleLeft,
+            new Vector2(30f, -103f), new Vector2(470f, 26f));
     }
 
     private void BuildRulesCodex(Transform panel)
     {
         Image card = FlatUi.CreateSurface(panel, "RulesCard", new Vector2(0f, -55f), new Vector2(1280f, 510f), FlatUi.GreenDock, false);
-        string[] lines =
-        {
-            "01   选中英雄后点可部署格，即可部署；每位英雄同时只能在场一个。",
-            "02   近战只能站石路，远程与奶妈只能站塔墙；石路近战会拦路。",
-            "03   英雄可升 1 级，升级在本局永久保留。主动退下返还 80%，冷却 8 秒。",
-            "04   阵亡后需等待各自的冷却时间。远程敌人会停下来攻击范围内的英雄。",
-            "05   首波准备 25 秒，之后每波清完准备 15 秒并缓慢回复生命。",
-            "06   每 20 秒得 20 军饷；漏怪超过该难度上限即失败，守住 12 波获胜。",
-            "07   通关简单解锁正常，通关正常解锁困难；再次挑战会保留所选难度。"
-        };
+        string[] lines = BuildRuleLines();
+        float top = 210f;
         for (int i = 0; i < lines.Length; i++)
         {
-            FlatUi.CreateText(card.transform, "Rule" + i, lines[i], 25, FlatUi.InkSoft, TextAnchor.MiddleLeft,
-                new Vector2(0f, 165f - i * 60f), new Vector2(1160f, 52f));
+            int lineCount = 1;
+            for (int c = 0; c < lines[i].Length; c++)
+                if (lines[i][c] == '\n') lineCount++;
+            float h = lineCount > 1 ? 56f : 30f;
+            Image rowCard = FlatUi.CreateSurface(card.transform, "RuleCard" + i,
+                new Vector2(0f, top - h * 0.5f), new Vector2(1210f, h),
+                new Color(1f, 1f, 1f, 0.035f), false);
+            FlatUi.CreateText(rowCard.transform, "Rule" + i, lines[i], 18, FlatUi.InkSoft,
+                TextAnchor.UpperLeft, Vector2.zero, new Vector2(1160f, h - 2f), true);
+            top -= h + 4f;
         }
+    }
+
+    private string[] BuildRuleLines()
+    {
+        DifficultyDefinition easy = content != null ? content.GetDifficulty(DifficultyTier.Easy) : null;
+        DifficultyDefinition normal = content != null ? content.GetDifficulty(DifficultyTier.Normal) : null;
+        DifficultyDefinition hard = content != null ? content.GetDifficulty(DifficultyTier.Hard) : null;
+        DifficultyDefinition endless = content != null ? content.GetDifficulty(DifficultyTier.Endless) : null;
+        if (content == null || easy == null || normal == null || hard == null || endless == null)
+            return new[] { "图鉴数据暂未载入，请重新生成图鉴数据。" };
+
+        return new[]
+        {
+            "01  目标：守 " + content.WaveCount + " 波。简单 / 正常 / 困难最多漏 " + easy.leakLimit
+                + " / " + normal.leakLimit + " / " + hard.leakLimit + " 只，超出即败；通关当前难度解锁下一档。",
+            "02  无尽：通关困难后解锁，漏 " + endless.leakLimit + " 只即败。清完第 " + content.WaveCount
+                + " 波后继续迎战无限波次，最高波次会自动记录。",
+            "03  无尽成长：第 " + (content.WaveCount + 1) + " 波起每波敌人生命 +"
+                + Number(content.endlessHealthGrowthPerWave * 100f) + "%、攻击 +"
+                + Number(content.endlessAttackGrowthPerWave * 100f) + "%；每 " + content.endlessSpeedGrowthEveryWaves
+                + " 波移动速度再 +" + Number(content.endlessSpeedGrowthPerWave * 100f) + "%。",
+            "04  军令：每 " + content.armyOrderEveryWaves + " 波从 " + content.armyOrderChoices
+                + " 张军令中选 1 张，立即生效并整局保留；常规三档不重复，无尽可无限叠层。",
+            "05  布防：最多同时上阵 4 位英雄，每位只能同时在场 1 个；点英雄卡，再点布防格并确认。",
+            "06  地形：草地所有英雄可站；石路只限近战；塔墙只限远程和奶妈；只有石路近战会拦停敌人。",
+            "07  军饷：开局 ¥" + content.startingMoney + "；每 " + Number(content.salaryInterval) + " 秒 +¥"
+                + content.salaryAmount + "；击杀得赏金；提前开战每剩 2 秒 +¥1，最多 +¥12。",
+            "08  升级与退下：每位英雄本局可升 1 级，升级永久保留；主动退下返还已投入的 "
+                + content.retreatRefundPercent + "%，冷却 " + Number(content.retreatCooldown) + " 秒。",
+            "09  准备与生命：首波准备 " + Number(content.firstWaveDelay) + " 秒，之后每波准备 "
+                + Number(content.prepDuration) + " 秒；准备期每秒回复 " + Number(content.prepHealPerSecond * 100f)
+                + "% 最大生命；阵亡后等 " + Number(content.retreatCooldown) + " 秒再部署（重新付部署费）。",
+            "10  伤害：法师造成法术伤害，其余英雄物理；敌人物抗、法抗、物理易伤、法术易伤独立结算；盾卫减伤对全部伤害有效。",
+            "11  索敌：射手打最靠前，法师打最密集，奶妈治血量百分比最低的友方；射手 / 法师可点敌人锁定。\n"
+                + "       锁定：目标在射程内或起点→边界段有效；目标退到边界后自动解除，并恢复自动索敌。",
+            "12  镜头：WASD / 方向键平移，空格 / Ctrl 升降，滚轮缩放，右键拖动旋转，Shift 快移；暂停时仍可移动视角。"
+        };
+    }
+
+    private string EnemySpecialText(EnemyDefinition enemy)
+    {
+        if (enemy.supportHealer)
+        {
+            return "辅助：不攻击英雄；每 " + Number(enemy.healInterval) + " 秒治疗 " + Number(enemy.healRadius)
+                + " 格内所有受伤的敌人 " + Number(enemy.healAmount) + " 点生命（不含自己）。";
+        }
+
+        if (enemy.boss)
+        {
+            EnemyDefinition summon = content != null ? content.GetEnemy(enemy.bossSummonKind) : null;
+            string summonName = summon != null ? summon.displayName : enemy.bossSummonKind.ToString();
+            return "近战首领：生命首次降到 " + Number(enemy.bossTriggerHealthPercent) + "% 时，眩晕 "
+                + Number(enemy.bossStunRadius) + " 格内所有英雄 " + Number(enemy.bossStunSeconds)
+                + " 秒，并召唤 " + enemy.bossSummonCount + " 只" + summonName + "（一次）。";
+        }
+
+        if (enemy.ranged)
+            return "远程：停下脚步，攻击射程内的一名英雄；不会拦住路上英雄的推进。";
+
+        if (enemy.physicalDamageReductionPercent >= 30)
+            return "重甲近战：被石路上的近战英雄拦住才停下；物理抗性高，但受到的法术伤害更高。";
+
+        return "近战：被石路上的近战英雄拦住时停下交战。";
+    }
+
+    private static string Number(float value)
+    {
+        return value.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     private void OnDestroy()

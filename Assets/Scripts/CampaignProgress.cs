@@ -10,16 +10,18 @@ public static class CampaignProgress
 {
     private const string SelectedKey = "Tower6.Progress.SelectedDifficulty";
     private const string ClearedLevelsKey = "Tower6.Progress.ClearedLevels";
+    private const string BestEndlessWaveKey = "Tower6.Progress.BestEndlessWave";
 
     public struct Snapshot
     {
         public int selected;
         public int clearedLevels;
+        public int bestEndlessWave;
     }
 
     private static DifficultyTier ClampTier(int value)
     {
-        return (DifficultyTier)Mathf.Clamp(value, (int)DifficultyTier.Easy, (int)DifficultyTier.Hard);
+        return (DifficultyTier)Mathf.Clamp(value, (int)DifficultyTier.Easy, (int)DifficultyTier.Endless);
     }
 
     /// <summary>0 = none cleared, 1 = Easy, 2 = Normal, 3 = Hard (the three form a chain).</summary>
@@ -43,14 +45,22 @@ public static class CampaignProgress
     public static bool IsUnlocked(DifficultyTier tier)
     {
         if (tier == DifficultyTier.Easy) return true;
+        if (tier == DifficultyTier.Endless) return ClearedLevels >= 3;
         // Normal needs one clear (Easy); Hard needs two (Easy then Normal).
         return ClearedLevels >= (int)tier;
+    }
+
+    /// <summary>Highest endless wave the player has reached. Zero means never entered Endless.</summary>
+    public static int BestEndlessWave
+    {
+        get { return Mathf.Max(0, PlayerPrefs.GetInt(BestEndlessWaveKey, 0)); }
     }
 
     /// <summary>Call only after all twelve waves are cleared and the victory overlay is reached.</summary>
     public static bool RecordVictory(DifficultyTier tier)
     {
         tier = ClampTier((int)tier);
+        if (tier == DifficultyTier.Endless) return false;
         if (!IsUnlocked(tier)) return false;
         bool changed = false;
         int requiredClears = (int)tier + 1;
@@ -64,12 +74,24 @@ public static class CampaignProgress
         return changed;
     }
 
+    public static bool RecordEndlessWave(int waveNumber)
+    {
+        if (!IsUnlocked(DifficultyTier.Endless)) return false;
+        int wave = Mathf.Max(1, waveNumber);
+        bool changed = wave > BestEndlessWave;
+        if (changed) PlayerPrefs.SetInt(BestEndlessWaveKey, wave);
+        PlayerPrefs.SetInt(SelectedKey, (int)DifficultyTier.Endless);
+        PlayerPrefs.Save();
+        return changed;
+    }
+
     public static Snapshot Capture()
     {
         return new Snapshot
         {
             selected = PlayerPrefs.GetInt(SelectedKey, (int)DifficultyTier.Easy),
-            clearedLevels = PlayerPrefs.GetInt(ClearedLevelsKey, 0)
+            clearedLevels = PlayerPrefs.GetInt(ClearedLevelsKey, 0),
+            bestEndlessWave = PlayerPrefs.GetInt(BestEndlessWaveKey, 0)
         };
     }
 
@@ -77,6 +99,7 @@ public static class CampaignProgress
     {
         PlayerPrefs.SetInt(SelectedKey, snapshot.selected);
         PlayerPrefs.SetInt(ClearedLevelsKey, snapshot.clearedLevels);
+        PlayerPrefs.SetInt(BestEndlessWaveKey, snapshot.bestEndlessWave);
         if (save) PlayerPrefs.Save();
     }
 
@@ -84,6 +107,7 @@ public static class CampaignProgress
     {
         PlayerPrefs.DeleteKey(SelectedKey);
         PlayerPrefs.DeleteKey(ClearedLevelsKey);
+        PlayerPrefs.DeleteKey(BestEndlessWaveKey);
         PlayerPrefs.Save();
     }
 }

@@ -85,9 +85,9 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
 
     private const int W = 1920;
     private const int H = 1080;
-    private const float FightSpeed = 6f;
-    private const float PrepSpeed = 18f;
-    private const float RunRealSeconds = 220f;
+    private const float FightSpeed = 10f;
+    private const float PrepSpeed = 30f;
+    private const float RunRealSeconds = 300f;
 
     private class CanvasState
     {
@@ -104,7 +104,7 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
 
     private void Update()
     {
-        if (!finished && Time.realtimeSinceStartup - startedAt > 560f)
+        if (!finished && Time.realtimeSinceStartup - startedAt > 900f)
         {
             Debug.LogError("[HeroRealRunVerify] GLOBAL TIMEOUT");
             RestoreProgress();
@@ -130,6 +130,7 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         Check(IsDifficultyCardInteractable(0, true), "fresh campaign: Easy card is interactable");
         Check(!IsDifficultyCardInteractable(1, true), "fresh campaign: Normal card is locked");
         Check(!IsDifficultyCardInteractable(2, true), "fresh campaign: Hard card is locked");
+        Check(!IsDifficultyCardInteractable(3, true), "fresh campaign: Endless card is locked");
         yield return Shot("00-fresh-levels.png");
 
         yield return ClickDifficultyCard(0, "Easy");
@@ -142,6 +143,7 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         Check(IsDifficultyCardInteractable(0, true), "after Easy: Easy stays selectable");
         Check(IsDifficultyCardInteractable(1, true), "after Easy: Normal unlocks");
         Check(!IsDifficultyCardInteractable(2, true), "after Easy: Hard remains locked");
+        Check(!IsDifficultyCardInteractable(3, true), "after Easy: Endless remains locked");
         yield return Shot("20-after-easy-levels.png");
 
         yield return ClickDifficultyCard(1, "Normal");
@@ -153,7 +155,8 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         yield return OpenDifficultyScreen("after-normal");
         Check(IsDifficultyCardInteractable(0, true) &&
               IsDifficultyCardInteractable(1, true) &&
-              IsDifficultyCardInteractable(2, true), "after Normal: all three cards are selectable");
+              IsDifficultyCardInteractable(2, true), "after Normal: all three campaign cards are selectable");
+        Check(!IsDifficultyCardInteractable(3, true), "after Normal: Endless remains locked");
         yield return Shot("40-after-normal-levels.png");
 
         yield return ClickDifficultyCard(2, "Hard");
@@ -168,6 +171,7 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         Check(PlayerPrefs.GetInt("Tower6.Progress.SelectedDifficulty", 0) == 2,
             "the selected difficulty is persisted in PlayerPrefs");
         Check(IsDifficultyCardInteractable(2, true), "after Hard: Hard remains selectable after reloading menus");
+        Check(IsDifficultyCardInteractable(3, true), "after Hard: Endless unlocks and can be opened");
         yield return Shot("60-campaign-complete-levels.png");
 
         RestoreProgress();
@@ -181,24 +185,20 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
 
     private List<PlanStep> PlanFor(DifficultyTier tier)
     {
-        // One coherent front line around the middle choke:
-        // Shield(stone07) -> Warrior(stone10) -> Cavalry(stone11).
-        // Mage/Archer/Cleric stand behind the line, all on nearby grass.
-        // Initial three cost exactly 350 and can hit the first blocker.
+        // A four-hero roster chosen from the six available heroes: ShieldGuard
+        // holds the middle choke while Mage, Archer and Cleric provide ranged
+        // support. The 280-coin opening purse can afford the first two, and
+        // the remaining pair arrive from kill/salary income.
         return new List<PlanStep>
         {
             Deploy(HeroKind.ShieldGuard, "Tile_StoneRoad_07"),
             Deploy(HeroKind.Mage, "Tile_Grass_11"),
             Deploy(HeroKind.Archer, "Tile_Grass_14"),
             Deploy(HeroKind.Cleric, "Tile_Grass_18"),
-            Deploy(HeroKind.Warrior, "Tile_StoneRoad_10"),
-            Deploy(HeroKind.Cavalry, "Tile_StoneRoad_11"),
             Upgrade(HeroKind.ShieldGuard),
             Upgrade(HeroKind.Mage),
             Upgrade(HeroKind.Archer),
-            Upgrade(HeroKind.Cleric),
-            Upgrade(HeroKind.Warrior),
-            Upgrade(HeroKind.Cavalry)
+            Upgrade(HeroKind.Cleric)
         };
     }
 
@@ -230,8 +230,8 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         if (battle == null || game == null) yield break;
         Check(battle.Difficulty != null && battle.Difficulty.tier == expected,
             tag + ": loaded battle uses " + expected + " difficulty");
-        Check(game.IsPlaying && battle.Money == 350 && battle.WavesCleared == 0 && battle.Leaked == 0,
-            tag + ": fresh run starts at 350 coins with no waves cleared and no leaks");
+        Check(game.IsPlaying && battle.Money == 280 && battle.WavesCleared == 0 && battle.Leaked == 0,
+            tag + ": fresh run starts at 280 coins with no waves cleared and no leaks");
         Check(battle.Phase == BattlePhase.Preparing && battle.PhaseTimeRemaining > 24f,
             tag + ": opening 25-second preparation is active");
 
@@ -250,6 +250,15 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         while (!battle.ResultResolved && Time.realtimeSinceStartup - realStart < RunRealSeconds)
         {
             if (GameManager.Instance == null || HeroBattleManager.Instance != battle) break;
+            if (battle.IsArmyOrderChoiceOpen)
+            {
+                ArmyOrderKind picked = PickArmyOrder(battle.ArmyOrderChoices);
+                if (battle.ChooseArmyOrder(picked))
+                    Trace(tag + " ORDER " + picked + " at t=" + Time.time.ToString("0.0") +
+                          " stacks=" + battle.GetArmyOrderStacks(picked));
+                yield return null;
+                continue;
+            }
             ApplyPlan(battle, plan, done);
 
             foreach (HeroKind kind in Enum.GetValues(typeof(HeroKind)))
@@ -320,7 +329,7 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
         }
 
         Check(battle.ResultResolved && battle.Victory && !battle.Defeat,
-            tag + ": twelve real waves are defeated with live heroes (placed all six? " + (maxUnits == 6) +
+            tag + ": twelve real waves are defeated with live heroes (placed all four? " + (maxUnits == 4) +
             "), result=" + (battle.Victory ? "Victory" : "Defeat") + ", wave=" + battle.CurrentWave +
             ", leaks=" + battle.Leaked + "/" + battle.LeakLimit);
         Trace(tag + " RESULT victory=" + battle.Victory + " waves=" + battle.WavesCleared + "/" + battle.TotalWaves +
@@ -329,9 +338,10 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
               " units=" + UnitSummary(battle) + " hp=" + HpSummary(battle));
         Trace(tag + " PRESSURE lowestHp=" + (lowestHpFraction * 100f).ToString("0") + "% at " +
               lowestHpAt + "; heroDeaths=" + deaths);
-        Check(battle.Kills + battle.Leaked == battle.TotalEnemyCount,
+        Check(battle.Kills + battle.Leaked == battle.TotalSpawnedEnemyCount,
             tag + ": every spawned enemy is accounted for as kill or leak (kills=" + battle.Kills +
-            ", leaks=" + battle.Leaked + ", total=" + battle.TotalEnemyCount + ")");
+            ", leaks=" + battle.Leaked + ", total spawned=" + battle.TotalSpawnedEnemyCount +
+            ", planned=" + battle.TotalEnemyCount + ")");
         Check(battle.Leaked <= battle.LeakLimit,
             tag + ": leaks stay inside the tier allowance");
         Check(battle.WavesCleared == 12 && battle.CurrentWave == 12,
@@ -385,6 +395,22 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
             if (u != null && u.IsAlive) count++;
         }
         return count;
+    }
+
+    private static ArmyOrderKind PickArmyOrder(IReadOnlyList<ArmyOrderKind> offered)
+    {
+        ArmyOrderKind[] preferred =
+        {
+            ArmyOrderKind.AllAttack, ArmyOrderKind.AttackSpeed, ArmyOrderKind.MaxHealth,
+            ArmyOrderKind.Range, ArmyOrderKind.HealBonus, ArmyOrderKind.EnemyVulnerability,
+            ArmyOrderKind.MeleeAttack, ArmyOrderKind.ArcherAttack, ArmyOrderKind.MageAttack,
+            ArmyOrderKind.SkillPower, ArmyOrderKind.BountyBonus, ArmyOrderKind.SalaryBonus,
+            ArmyOrderKind.RecruitDiscount, ArmyOrderKind.UpgradeDiscount, ArmyOrderKind.WaveSupply
+        };
+        for (int p = 0; p < preferred.Length; p++)
+            for (int i = 0; i < offered.Count; i++)
+                if (offered[i] == preferred[p]) return offered[i];
+        return offered.Count > 0 ? offered[0] : ArmyOrderKind.AllAttack;
     }
 
     private void ApplyPlan(HeroBattleManager battle, List<PlanStep> plan, bool[] done)
@@ -459,8 +485,9 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
     {
         Check(CampaignProgress.ClearedLevels == 1 && CampaignProgress.SelectedDifficulty == DifficultyTier.Easy,
             "clearing Easy through the real run records one tier and keeps Easy selected");
-        Check(CampaignProgress.IsUnlocked(DifficultyTier.Normal) && !CampaignProgress.IsUnlocked(DifficultyTier.Hard),
-            "Easy victory unlocks Normal but not Hard");
+        Check(CampaignProgress.IsUnlocked(DifficultyTier.Normal) && !CampaignProgress.IsUnlocked(DifficultyTier.Hard) &&
+              !CampaignProgress.IsUnlocked(DifficultyTier.Endless),
+            "Easy victory unlocks Normal but not Hard or Endless");
     }
 
     private void CheckProgressAfterNormal()
@@ -473,6 +500,8 @@ public class HeroRealRunVerifyRunner : MonoBehaviour
     private void CheckProgressAfterHard()
     {
         Check(CampaignProgress.ClearedLevels == 3, "clearing Hard through the real run records all three tiers");
+        Check(CampaignProgress.IsUnlocked(DifficultyTier.Endless),
+            "Hard victory unlocks Endless through the real run");
         Check(CampaignProgress.SelectedDifficulty == DifficultyTier.Hard,
             "Hard stays selected after the real victory");
     }

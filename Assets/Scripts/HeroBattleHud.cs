@@ -1207,7 +1207,7 @@ public class HeroBattleHud : MonoBehaviour
         resultTitle.text = victory ? "防线守住了" : "防线失守";
         resultTitle.color = accent;
         resultSubtitle.text = battle.IsEndless
-            ? "无尽止步于第 " + battle.WavesCleared + " 波 · 最佳纪录第 " + CampaignProgress.BestEndlessWave + " 波"
+            ? "无尽止步于第 " + battle.CurrentWave + " 波 · 最佳纪录第 " + CampaignProgress.BestEndlessWave + " 波"
             : victory
             ? "第 " + battle.TotalWaves + " 波已击退，王城安然无恙。"
             : "漏怪超过上限，王城陷落。";

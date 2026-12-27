@@ -319,6 +319,14 @@ public class TacticalUpdateVerifyRunner : MonoBehaviour
         Check(CampaignProgress.BestEndlessWave == 13, "reaching wave 13 saves best record 13");
         battle.NotifyEnemyLeaked(null);
         Check(battle.Defeat && battle.ResultResolved, "Endless ends on the first leaked enemy");
+        Check(battle.WavesCleared == 12 && battle.CurrentWave == 13,
+            "mid-wave-13 defeat keeps 12 cleared waves but current wave 13");
+        yield return null;
+        GameObject endlessResult = GameObject.Find("ResultOverlay");
+        string endlessSummary = endlessResult != null ? CollectText(endlessResult.transform) : string.Empty;
+        Check(endlessSummary.Contains("止步于第 13 波"),
+            "Endless result reports the in-progress wave 13, not only the 12 cleared waves");
+        Check(endlessSummary.Contains("最佳纪录第 13 波"), "Endless result reports the saved best wave 13");
 
         Debug.Log("[TacticalUpdateVerify] DONE pass=" + passes + " fail=" + failures + "\n" + report);
         Finish(failures == 0 ? 0 : 1);
@@ -409,6 +417,17 @@ public class TacticalUpdateVerifyRunner : MonoBehaviour
     }
 
     private static bool Near(float a, float b) { return Mathf.Abs(a - b) < 0.02f; }
+
+    private static string CollectText(Transform root)
+    {
+        if (root == null) return string.Empty;
+        StringBuilder sb = new StringBuilder();
+        Text[] texts = root.GetComponentsInChildren<Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+            if (texts[i] != null && !string.IsNullOrEmpty(texts[i].text))
+                sb.Append(texts[i].text).Append(' ');
+        return sb.ToString();
+    }
 
     private void Check(bool condition, string message)
     {

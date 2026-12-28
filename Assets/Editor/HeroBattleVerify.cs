@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -126,7 +127,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         Check(battle.Content != null, "DefenseContent resource loaded");
         Check(battle.TotalWaves == 12, "battle has 12 waves, got " + battle.TotalWaves);
         Check(battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Easy, "battle uses selected Easy difficulty");
-        Check(battle.Money == 350, "starting money is 350, got " + battle.Money);
+        Check(battle.Money == 280, "starting money is 280, got " + battle.Money);
         Check(battle.Phase == BattlePhase.Preparing, "battle starts in preparation phase");
         Check(battle.PhaseTimeRemaining > 20f && battle.PhaseTimeRemaining <= 25f,
             "first wave countdown is 25 seconds, remaining " + battle.PhaseTimeRemaining.ToString("0.0"));
@@ -157,11 +158,22 @@ public class HeroBattleVerifyRunner : MonoBehaviour
             Transform card = FindDeep(hud.transform, "HeroCard_" + i);
             Check(card != null && CollectText(card).Contains(heroNames[i]), "hero card " + i + " is " + heroNames[i]);
         }
-        Check(TextOf(hud, "MoneyText").Contains("350"), "HUD shows 350 starting money");
+        Check(TextOf(hud, "MoneyText").Contains("280"), "HUD shows 280 starting money");
         Check(TextOf(hud, "LeakText").Contains("0") && TextOf(hud, "LeakText").Contains("5"), "Easy leak counter starts at 0 / 5");
         Check(TextOf(hud, "WaveText").Contains("首波将在"), "HUD shows first-wave countdown");
         Check(TextOf(hud, "Difficulty").Contains("简单"), "HUD shows Easy difficulty");
-        Check(string.IsNullOrEmpty(TextOf(hud, "InfoTip")), "the long default placement rule sentence is removed");
+        Transform earlyInFreshHud = FindDeep(hud.transform, "EarlyStartButton");
+        Check(earlyInFreshHud != null && earlyInFreshHud.gameObject.activeInHierarchy &&
+              earlyInFreshHud.GetComponent<Button>() != null &&
+              earlyInFreshHud.GetComponent<Button>().interactable,
+            "the early-start button is visible and clickable during first-wave preparation");
+        Check(earlyInFreshHud != null && CollectText(earlyInFreshHud).Contains("提前开战") &&
+              CollectText(earlyInFreshHud).Contains("+" + battle.GetEarlyStartBonus()),
+            "the early-start button advertises the live countdown reward");
+        string startTip = TextOf(hud, "InfoTip");
+        Check(!startTip.Contains("石路只近战") && !startTip.Contains("塔墙只远程") &&
+              startTip.Contains("最多上阵 4") && startTip.Contains("60%"),
+            "default hint is reduced to the 4-hero roster and 60% retreat rules");
         Check(FindDeep(hud.transform, "UpgradeCard") != null && !FindDeep(hud.transform, "UpgradeCard").gameObject.activeInHierarchy,
             "upgrade card starts hidden");
 
@@ -286,20 +298,20 @@ public class HeroBattleVerifyRunner : MonoBehaviour
 
         bool placedMeleeOnWall = battle.TryDeploy(HeroKind.ShieldGuard, wall);
         Check(!placedMeleeOnWall, "a melee hero cannot deploy on a tower wall");
-        Check(battle.Money == 350, "failed placement charges nothing");
+        Check(battle.Money == 280, "failed placement charges nothing");
         bool placedShield = battle.TryDeploy(HeroKind.ShieldGuard, stoneA);
         Check(placedShield, "ShieldGuard deploys on a stone-road slot");
-        Check(battle.Money == 230, "ShieldGuard costs 120, money now " + battle.Money);
+        Check(battle.Money == 160, "ShieldGuard costs 120, money now " + battle.Money);
         HeroUnit shield = battle.GetUnit(HeroKind.ShieldGuard);
         Check(shield != null && shield.IsAlive && shield.Host == stoneA && stoneA.heroUnit == shield,
             "ShieldGuard is alive, selected and bound to its slot");
         Check(battle.SelectedHero == shield && !battle.ArmedKind.HasValue, "new hero becomes the selected hero");
-        Check(battle.GetRefund(shield) == 96, "retreat quote is 80% of 120 = 96");
+        Check(battle.GetRefund(shield) == 72, "retreat quote is 60% of 120 = 72");
         yield return null;
         Check(battle.SpawnMarkerRing != null && battle.SpawnMarkerRing.enabled &&
               battle.GoalMarkerRing != null && battle.GoalMarkerRing.enabled,
             "spawn and goal rings stay visible while a hero range is shown");
-        Check(TextOf(hud, "MoneyText").Contains("230"), "HUD money updates after deployment");
+        Check(TextOf(hud, "MoneyText").Contains("160"), "HUD money updates after deployment");
         Check(CollectText(FindDeep(hud.transform, "HeroCard_0")).Contains("已选中"), "card 0 shows the selected state");
         Check(FindDeep(hud.transform, "UpgradeCard").gameObject.activeInHierarchy, "selecting a hero opens the upgrade card");
         Check(UpgradeText(hud, "Name").Contains("盾卫"), "upgrade card shows ShieldGuard's name");
@@ -308,7 +320,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         // Unique hero rule: cannot place a second copy.
         int unitCountBefore = HeroUnit.All.Count;
         bool duplicate = battle.TryDeploy(HeroKind.ShieldGuard, stoneB);
-        Check(!duplicate && HeroUnit.All.Count == unitCountBefore && battle.Money == 230,
+        Check(!duplicate && HeroUnit.All.Count == unitCountBefore && battle.Money == 160,
             "the same hero cannot be deployed twice");
         Check(battle.LastNotice.Contains("已经在场"), "duplicate deployment explains the unique-hero rule");
 
@@ -318,10 +330,10 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return null;
         Check(battle.ArmedKind.HasValue && battle.ArmedKind.Value == HeroKind.Archer, "clicking card 3 arms Archer");
         bool archerOnRoad = battle.TryDeploy(HeroKind.Archer, stoneB);
-        Check(!archerOnRoad && battle.Money == 230, "a ranged hero cannot deploy on stone road");
+        Check(!archerOnRoad && battle.Money == 160, "a ranged hero cannot deploy on stone road");
         bool placedArcher = battle.TryDeploy(HeroKind.Archer, wall);
         Check(placedArcher, "Archer deploys on a tower-wall slot");
-        Check(battle.Money == 140, "Archer costs 90, money now " + battle.Money);
+        Check(battle.Money == 70, "Archer costs 90, money now " + battle.Money);
         HeroUnit archer = battle.GetUnit(HeroKind.Archer);
         Check(archer != null && archer.IsAlive && archer.Host == wall, "Archer is bound to the chosen tower wall");
         yield return null;
@@ -333,6 +345,9 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return Shot("03-archer-on-tower.png");
 
         // Select ShieldGuard again, then upgrade through the actual HUD button.
+        // The new 280 opening purse leaves 70 after Shield + Archer; top up the
+        // test purse so the independent upgrade/refund checks can still run.
+        SetMoney(battle, 300);
         battle.SelectHero(shield);
         yield return null;
         Button upgradeButton = FindDeep(hud.transform, "Upgrade").GetComponent<Button>();
@@ -346,9 +361,9 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return null;
         Check(shield.IsMaxLevel && shield.Level == 1, "ShieldGuard is upgraded to level 2");
         Check(Mathf.RoundToInt(shield.MaxHp) == 840 && hpBefore == 560, "upgrade uses the 560 -> 840 health values");
-        Check(battle.Money == 0, "upgrade charges 140, money now " + battle.Money);
+        Check(battle.Money == 160, "upgrade charges 140, money now " + battle.Money);
         Check(!upgradeButton.interactable, "Upgrade button is disabled at max level");
-        Check(battle.GetRefund(shield) == 208, "refund now includes the upgrade: 80% of 260 = 208");
+        Check(battle.GetRefund(shield) == 156, "refund now includes the upgrade: 60% of 260 = 156");
         Check(UpgradeText(hud, "Name") == "盾卫", "upgrade card Name stays plain without an elite suffix");
         Check(UpgradeText(hud, "Meta") == "已升级", "upgrade card shows the 已升级 state");
         Check(CollectText(FindDeep(hud.transform, "Upgrade")).Contains("已升级"), "the upgrade button becomes 已升级");
@@ -360,7 +375,7 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         Check(battle.GetUnit(HeroKind.ShieldGuard) == null && HeroUnit.All.Count == unitsBeforeRetreat - 1,
             "Retreat removes ShieldGuard from the field");
         Check(stoneA.heroUnit == null, "retreat clears the map slot");
-        Check(battle.Money == 208, "retreat refunds 208, money now " + battle.Money);
+        Check(battle.Money == 316, "retreat refunds 156, money now " + battle.Money);
         float cooldown = battle.GetCooldownRemaining(HeroKind.ShieldGuard);
         Check(cooldown > 7f && cooldown <= 8f, "retreat starts an 8-second cooldown, got " + cooldown.ToString("0.00"));
         Check(battle.SelectedHero == null && !FindDeep(hud.transform, "UpgradeCard").gameObject.activeInHierarchy,
@@ -391,9 +406,45 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         HeroUnit shieldAgain = battle.GetUnit(HeroKind.ShieldGuard);
         Check(shieldAgain != null && shieldAgain.IsMaxLevel && Mathf.RoundToInt(shieldAgain.MaxHp) == 840,
             "the upgrade is permanent across redeployment in this run");
-        Check(battle.Money == 88, "redeployment charges 120, money now " + battle.Money);
+        Check(battle.Money == 196, "redeployment charges 120, money now " + battle.Money);
         Check(UpgradeText(hud, "Meta") == "已升级", "HUD reflects the upgraded redeployed hero");
         yield return Shot("07-shield-redeployed-upgraded.png");
+
+        // Four-hero roster cap: fill the last two slots, then ensure a fifth
+        // hero cannot be armed, deployed, or shown as available on its card.
+        SetMoney(battle, 1000);
+        yield return null;
+        bool placedWarrior = battle.TryDeploy(HeroKind.Warrior, stoneA);
+        bool placedCleric = battle.TryDeploy(HeroKind.Cleric, grass);
+        Check(placedWarrior && placedCleric && battle.DeployedHeroCount == 4,
+            "four heroes can be deployed together, got " + battle.DeployedHeroCount);
+        int moneyAtCap = Mathf.RoundToInt(battle.Money);
+        bool fifth = battle.TryDeploy(HeroKind.Mage, stoneA);
+        Check(!fifth && battle.DeployedHeroCount == 4 && Mathf.RoundToInt(battle.Money) == moneyAtCap,
+            "a fifth hero is rejected and charges nothing");
+        Check(battle.LastNotice.Contains("最多上阵"), "roster-full notice explains the four-hero cap");
+        Button mageCard = FindDeep(hud.transform, "HeroCard_5").GetComponent<Button>();
+        yield return null;
+        Check(mageCard != null && !mageCard.interactable &&
+              CollectText(FindDeep(hud.transform, "HeroCard_5")).Contains("阵容已满"),
+            "an undeployed hero card is greyed out and marked 阵容已满");
+        battle.OnHeroCardClicked(HeroKind.Mage);
+        yield return null;
+        Check(!battle.ArmedKind.HasValue, "a fifth hero cannot be armed while the roster is full");
+
+        HeroUnit cleric = battle.GetUnit(HeroKind.Cleric);
+        battle.SelectHero(cleric);
+        bool swappedOut = battle.TryRetreatSelected();
+        yield return null;
+        Check(swappedOut && battle.DeployedHeroCount == 3,
+            "retreating one deployed hero opens a roster slot for a substitution");
+        Check(mageCard.interactable, "the waiting hero card becomes usable after a retreat");
+        mageCard.onClick.Invoke();
+        yield return null;
+        Check(battle.ArmedKind.HasValue && battle.ArmedKind.Value == HeroKind.Mage,
+            "the substitute hero can be armed after a retreat");
+        mageCard.onClick.Invoke();
+        yield return null;
 
         // Pause is now shown by the top button itself, leaving the battlefield visible.
         Button pauseButton = FindDeep(hud.transform, "PauseButton").GetComponent<Button>();
@@ -472,12 +523,81 @@ public class HeroBattleVerifyRunner : MonoBehaviour
         yield return WaitForScene("SampleScene", 5f);
         yield return new WaitForSecondsRealtime(0.35f);
         HeroBattleManager fresh = HeroBattleManager.Instance;
-        Check(fresh != null && fresh.Money == 350 && fresh.Phase == BattlePhase.Preparing && fresh.PhaseTimeRemaining > 20f,
+        Check(fresh != null && fresh.Money == 280 && fresh.Phase == BattlePhase.Preparing && fresh.PhaseTimeRemaining > 20f,
             "Retry reloads a clean battle");
         Canvas freshSpeedHud = FindCanvas("HeroBattleHudCanvas");
         Transform freshSpeed = freshSpeedHud == null ? null : FindDeep(freshSpeedHud.transform, "SpeedButton");
         Check(Time.timeScale == 1f && freshSpeed != null && CollectText(freshSpeed).Contains("加速 ×1"),
             "Retry resets battle speed to 1x");
+
+        // Early start: click the real button during preparation. The reward is
+        // one coin per complete 2 seconds still on the countdown, capped at 12;
+        // clicking after the wave has started must be a safe no-op.
+        Canvas earlyHud = FindCanvas("HeroBattleHudCanvas");
+        Transform earlyButton = earlyHud == null ? null : FindDeep(earlyHud.transform, "EarlyStartButton");
+        Check(earlyButton != null && earlyButton.gameObject.activeInHierarchy,
+            "EarlyStartButton is present in the fresh preparation HUD");
+        if (fresh != null && earlyButton != null && GameManager.Instance != null)
+        {
+            Check(HeroBattleManager.MaxEarlyStartBonus == 12 &&
+                  Mathf.Approximately(HeroBattleManager.EarlyStartBonusSeconds, 2f),
+                "early-start reward constants are one coin per two seconds, capped at 12");
+            FieldInfo phaseTimerField = typeof(HeroBattleManager).GetField("phaseTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Check(phaseTimerField != null, "early-start verification can reach the private phase timer");
+            if (phaseTimerField != null)
+            {
+                phaseTimerField.SetValue(fresh, 23.99f);
+                Check(fresh.GetEarlyStartBonus() == 11,
+                    "23.99 seconds left gives 11 coins (only complete two-second blocks count)");
+                phaseTimerField.SetValue(fresh, 7.9f);
+                yield return null;
+                Check(fresh.GetEarlyStartBonus() == 3, "7.9 seconds left gives 3 coins");
+                Check(CollectText(earlyButton).Contains("提前开战") && CollectText(earlyButton).Contains("+3"),
+                    "EarlyStartButton shows its live +3 reward");
+                phaseTimerField.SetValue(fresh, 50f);
+                Check(fresh.GetEarlyStartBonus() == 12, "a long preparation still caps one click at 12 coins");
+
+                PauseMenuController freshPause = FindFirstObjectByType<PauseMenuController>();
+                if (freshPause != null)
+                {
+                    freshPause.TogglePause();
+                    yield return null;
+                    Check(!fresh.TryStartWaveEarly() && fresh.Phase == BattlePhase.Preparing,
+                        "early start is rejected while the battlefield is paused");
+                    freshPause.TogglePause();
+                    yield return null;
+                }
+
+                phaseTimerField.SetValue(fresh, 24.95f);
+                yield return null;
+                Check(earlyButton.gameObject.activeInHierarchy, "EarlyStartButton returns after resuming preparation");
+                yield return Shot("12-early-start-button.png");
+
+                int beforeEarly = fresh.Money;
+                Button earlyClick = earlyButton.GetComponent<Button>();
+                Check(earlyClick != null && earlyClick.interactable, "EarlyStartButton is interactable when clicked");
+                if (earlyClick != null)
+                {
+                    earlyClick.onClick.Invoke();
+                    yield return null;
+                    Check(fresh.Phase == BattlePhase.Fighting && fresh.PhaseTimeRemaining <= 0f,
+                        "clicking EarlyStartButton starts the current wave immediately");
+                    Check(fresh.Money == beforeEarly + 12,
+                        "early start pays 12 coins on the 25-second first wave (before=" + beforeEarly +
+                        ", after=" + fresh.Money + ")");
+                    Check(fresh.TotalIncome == 12,
+                        "early-start coins are recorded as income, got " + fresh.TotalIncome);
+                    Check(!earlyButton.gameObject.activeInHierarchy,
+                        "EarlyStartButton hides once fighting begins");
+                    int afterEarly = fresh.Money;
+                    Check(!fresh.TryStartWaveEarly() && fresh.Money == afterEarly && fresh.GetEarlyStartBonus() == 0,
+                        "early start cannot be claimed again during the fight");
+                    yield return new WaitForSecondsRealtime(0.1f);
+                    Check(fresh.AliveEnemies > 0,
+                        "the first wave begins spawning immediately after early start");
+                }
+            }
+        }
 
         // Victory presentation (the full twelve-wave simulation is verified in step 5).
         GameManager freshManager = GameManager.Instance;
@@ -643,6 +763,12 @@ public class HeroBattleVerifyRunner : MonoBehaviour
             if (texts[i] != null && !string.IsNullOrEmpty(texts[i].text))
                 sb.Append(texts[i].text).Append(' ');
         return sb.ToString();
+    }
+
+    private static void SetMoney(HeroBattleManager battle, int amount)
+    {
+        PropertyInfo property = typeof(HeroBattleManager).GetProperty("Money", BindingFlags.Instance | BindingFlags.Public);
+        if (property != null) property.SetValue(battle, amount);
     }
 
     private void Check(bool condition, string message)

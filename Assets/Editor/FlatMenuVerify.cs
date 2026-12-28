@@ -142,12 +142,80 @@ public class FlatMenuVerifyRunner : MonoBehaviour
                 if (FindDeep(menuCanvas.transform, "HeroCard" + i) != null) cards++;
             Check(cards == 6, "codex renders six hero cards, got " + cards);
             Check(FindDeep(menuCanvas.transform, "ModalSubtitle") == null, "codex intro line is removed");
+            Check(FindDeep(menuCanvas.transform, "HeroesTab") != null &&
+                  FindDeep(menuCanvas.transform, "EnemiesTab") != null &&
+                  FindDeep(menuCanvas.transform, "OrdersTab") != null &&
+                  FindDeep(menuCanvas.transform, "SkillsTab") != null &&
+                  FindDeep(menuCanvas.transform, "RulesTab") != null,
+                "codex has five tabs: heroes, enemies, orders, skills, rules");
+            string shieldCard = CollectText(FindDeep(menuCanvas.transform, "HeroCard0"));
+            Check(shieldCard.Contains("生命 560→840") && shieldCard.Contains("攻击 26→40") &&
+                  shieldCard.Contains("物理输出") && shieldCard.Contains("冷却 8s") &&
+                  shieldCard.Contains("承受伤害减少 20% → 30%"),
+                "hero card shows costs, damage school, base-to-upgraded stats and special text");
             yield return Shot("03-codex-heroes.png");
+
+            Transform enemies = FindDeep(menuCanvas.transform, "EnemiesTab");
+            Check(enemies != null, "enemies tab exists");
+            if (enemies != null) enemies.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            int enemyCards = 0;
+            for (int i = 0; i < 6; i++)
+                if (FindDeep(menuCanvas.transform, "EnemyCard" + i) != null) enemyCards++;
+            Check(enemyCards == 6, "enemy codex renders six enemy cards, got " + enemyCards);
+            Check(CollectText(FindDeep(menuCanvas.transform, "EnemyCard0")).Contains("哥布林步兵") &&
+                  CollectText(FindDeep(menuCanvas.transform, "EnemyCard2")).Contains("堕落骑士侍从") &&
+                  CollectText(FindDeep(menuCanvas.transform, "EnemyCard2")).Contains("物抗 45%") &&
+                  CollectText(FindDeep(menuCanvas.transform, "EnemyCard3")).Contains("远程") &&
+                  CollectText(FindDeep(menuCanvas.transform, "EnemyCard4")).Contains("每 2.6 秒治疗") &&
+                  CollectText(FindDeep(menuCanvas.transform, "EnemyCard5")).Contains("4 只哥布林步兵"),
+                "enemy codex names all six units and includes their special rules and numbers");
+            yield return Shot("03b-codex-enemies.png");
+
+            Transform orders = FindDeep(menuCanvas.transform, "OrdersTab");
+            Check(orders != null, "orders tab exists");
+            if (orders != null) orders.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            int orderCards = 0;
+            for (int i = 0; i < 15; i++)
+                if (FindDeep(menuCanvas.transform, "OrderCard" + i) != null) orderCards++;
+            Check(orderCards == 15, "army-order codex renders all fifteen orders, got " + orderCards);
+            Check(CollectText(FindDeep(menuCanvas.transform, "OrderCard14")).Contains("补给令") &&
+                  CollectText(FindDeep(menuCanvas.transform, "OrderCard14")).Contains("+25"),
+                "army-order codex includes the final order and its stacking value");
+            yield return Shot("03c-codex-orders.png");
+
+            Transform skills = FindDeep(menuCanvas.transform, "SkillsTab");
+            Check(skills != null, "skills tab exists");
+            if (skills != null) skills.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Check(FindDeep(menuCanvas.transform, "FireOilCard") != null &&
+                  FindDeep(menuCanvas.transform, "RockfallCard") != null,
+                "skills codex renders both manual skills");
+            string allSkills = CollectText(menuCanvas.transform);
+            Check(allSkills.Contains("火油") && allSkills.Contains("落石") &&
+                  allSkills.Contains("3.5 秒") && allSkills.Contains("130 点物理伤害") &&
+                  allSkills.Contains("眩晕 1.8 秒") && allSkills.Contains("右键 / Esc"),
+                "skills codex includes damage, duration, stun, cost, limits and cancel controls");
+            yield return Shot("03d-codex-skills.png");
+
             Transform rules = FindDeep(menuCanvas.transform, "RulesTab");
             Check(rules != null, "rules tab exists");
             if (rules != null) rules.GetComponent<Button>().onClick.Invoke();
             yield return null;
             Check(FindDeep(menuCanvas.transform, "RulesCard") != null, "rules tab renders its card");
+            int ruleCards = 0;
+            for (int i = 0; i < 12; i++)
+                if (FindDeep(menuCanvas.transform, "RuleCard" + i) != null) ruleCards++;
+            Check(ruleCards == 12, "rules tab renders all twelve rule cards, got " + ruleCards);
+            string allRules = CollectText(FindDeep(menuCanvas.transform, "RulesCard"));
+            Check(allRules.Contains("无尽") && allRules.Contains("每 3 波") &&
+                  allRules.Contains("常规三档不重复") &&
+                  allRules.Contains("最多同时上阵 4 位英雄") &&
+                  allRules.Contains("开局 ¥280") && allRules.Contains("每秒回复 2% 最大生命") &&
+                  allRules.Contains("自动解除，并恢复自动索敌") &&
+                  allRules.Contains("法师造成法术伤害") && allRules.Contains("右键拖动旋转"),
+                "rules codex covers economy, difficulty, endless, army orders, counter rules, targeting and camera");
             yield return Shot("04-codex-rules.png");
             Transform close = FindDeep(menuCanvas.transform, "CloseButton");
             if (close != null) close.GetComponent<Button>().onClick.Invoke();
@@ -166,8 +234,8 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         Check(FindDeep(levelCanvas.transform, "StartButton") == null, "old separate StartBattle button is gone");
         Check(FindDeep(levelCanvas.transform, "Subtitle") == null, "difficulty intro line is removed");
         Check(FindDeep(levelCanvas.transform, "Hint") == null, "difficulty footer hint is removed");
-        string[] expectedNames = { "简单", "正常", "困难" };
-        for (int i = 0; i < 3; i++)
+        string[] expectedNames = { "简单", "正常", "困难", "无尽" };
+        for (int i = 0; i < 4; i++)
         {
             Transform card = FindDeep(levelCanvas.transform, "DifficultyCard" + i);
             Check(card != null, "difficulty card " + i + " exists");
@@ -182,10 +250,14 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         Button normal = CardButton(levelCanvas, 1);
         Button hard = CardButton(levelCanvas, 2);
         Check(easy != null && easy.interactable, "fresh save: Easy is unlocked and clickable");
+        Button endless = CardButton(levelCanvas, 3);
         Check(normal != null && !normal.interactable, "fresh save: Normal is locked");
         Check(hard != null && !hard.interactable, "fresh save: Hard is locked");
+        Check(endless != null && !endless.interactable, "fresh save: Endless is locked");
         Check(levelCanvas != null && CollectText(levelCanvas.transform).Contains("通关简单后解锁") &&
-              CollectText(levelCanvas.transform).Contains("通关正常后解锁"), "locked cards explain the unlock requirement");
+              CollectText(levelCanvas.transform).Contains("通关正常后解锁") &&
+              CollectText(levelCanvas.transform).Contains("通关困难后解锁"),
+            "locked cards explain the unlock requirement");
         yield return Shot("05-level-select-fresh.png");
 
         if (easy != null) easy.onClick.Invoke();
@@ -208,6 +280,8 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         hard = CardButton(levelCanvas, 2);
         Check(normal != null && normal.interactable, "after an Easy clear, Normal is clickable");
         Check(hard != null && !hard.interactable, "after an Easy clear, Hard stays locked");
+        Check(CardButton(levelCanvas, 3) != null && !CardButton(levelCanvas, 3).interactable,
+            "after an Easy clear, Endless stays locked");
         yield return Shot("06-level-select-normal-unlocked.png");
 
         if (normal != null) normal.onClick.Invoke();
@@ -226,12 +300,33 @@ public class FlatMenuVerifyRunner : MonoBehaviour
         levelCanvas = FindCanvas("FlatLevelSelectCanvas");
         hard = CardButton(levelCanvas, 2);
         Check(hard != null && hard.interactable, "after a Normal clear, Hard is clickable");
+        Check(CardButton(levelCanvas, 3) != null && !CardButton(levelCanvas, 3).interactable,
+            "after a Normal clear, Endless stays locked");
         yield return Shot("07-level-select-hard-unlocked.png");
 
         if (hard != null) hard.onClick.Invoke();
         yield return WaitForScene("SampleScene", 5f);
         Check(SceneManager.GetActiveScene().name == "SampleScene", "clicking Hard enters SampleScene directly");
         Check(CampaignProgress.SelectedDifficulty == DifficultyTier.Hard, "Hard selection is saved for the battle");
+
+        // Hard is the gateway to the endless tier. Record its clear, return to the
+        // difficulty screen, and start the unlocked fourth card by clicking it.
+        CampaignProgress.RecordVictory(DifficultyTier.Hard);
+        Check(CampaignProgress.IsUnlocked(DifficultyTier.Endless), "a Hard clear unlocks Endless");
+        SceneManager.LoadScene("LevelSelect");
+        yield return WaitForScene("LevelSelect", 5f);
+        yield return new WaitForSecondsRealtime(0.5f);
+        levelCanvas = FindCanvas("FlatLevelSelectCanvas");
+        endless = CardButton(levelCanvas, 3);
+        Check(endless != null && endless.interactable, "after a Hard clear, Endless is clickable");
+        Check(CollectText(levelCanvas.transform).Contains("尚未留下纪录"),
+            "an untouched Endless card shows the empty best-wave record");
+        yield return Shot("08-level-select-endless-unlocked.png");
+
+        if (endless != null) endless.onClick.Invoke();
+        yield return WaitForScene("SampleScene", 5f);
+        Check(SceneManager.GetActiveScene().name == "SampleScene", "clicking Endless enters SampleScene directly");
+        Check(CampaignProgress.SelectedDifficulty == DifficultyTier.Endless, "Endless selection is saved for the battle");
     }
 
     private Button CardButton(Canvas canvas, int index)

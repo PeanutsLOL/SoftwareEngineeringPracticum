@@ -3,8 +3,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Three-entry difficulty picker in the same flat style as the main menu.
-/// Easy is always open, Normal opens after an Easy clear, Hard after Normal.
+/// Four-entry difficulty picker in the same flat style as the main menu.
+/// Easy is always open, Normal opens after an Easy clear, Hard after Normal,
+/// and Endless opens after a Hard clear.
 /// Choosing an unlocked card writes CampaignProgress and starts SampleScene immediately.
 /// </summary>
 public class FlatLevelSelect : MonoBehaviour
@@ -51,8 +52,8 @@ public class FlatLevelSelect : MonoBehaviour
         for (int i = cardsRoot.childCount - 1; i >= 0; i--)
             Destroy(cardsRoot.GetChild(i).gameObject);
 
-        for (int i = 0; i < 3; i++)
-            BuildCard((DifficultyTier)i, -465f + i * 465f, 0f);
+        for (int i = 0; i < 4; i++)
+            BuildCard((DifficultyTier)i, -600f + i * 400f, -10f);
     }
 
     private void BuildCard(DifficultyTier tier, float x, float y)
@@ -70,7 +71,7 @@ public class FlatLevelSelect : MonoBehaviour
         Color mainInk = !unlocked ? FlatUi.InkMuted : selected ? FlatUi.DarkInk : FlatUi.Ink;
         Color mutedInk = !unlocked ? FlatUi.Hex("82968A") : selected ? FlatUi.Hex("59665D") : FlatUi.InkMuted;
 
-        Image card = FlatUi.CreateSurface(cardsRoot, "DifficultyCard" + (int)tier, new Vector2(x, y), new Vector2(430f, 440f), cardColor);
+        Image card = FlatUi.CreateSurface(cardsRoot, "DifficultyCard" + (int)tier, new Vector2(x, y), new Vector2(380f, 440f), cardColor);
         Button button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = card;
         button.transition = Selectable.Transition.ColorTint;
@@ -89,21 +90,29 @@ public class FlatLevelSelect : MonoBehaviour
             card.gameObject.AddComponent<UiSoundTrigger>();
 
         FlatUi.CreateText(card.transform, "TierLabel", "难度 · " + TierRoman(tier), 26, mutedInk,
-            TextAnchor.MiddleCenter, new Vector2(0f, 155f), new Vector2(340f, 36f));
-        FlatUi.CreateText(card.transform, "DifficultyName", name, 64, mainInk,
-            TextAnchor.MiddleCenter, new Vector2(0f, 96f), new Vector2(390f, 76f));
+            TextAnchor.MiddleCenter, new Vector2(0f, 155f), new Vector2(320f, 36f));
+        FlatUi.CreateText(card.transform, "DifficultyName", name, 60, mainInk,
+            TextAnchor.MiddleCenter, new Vector2(0f, 96f), new Vector2(340f, 76f));
 
         Image rule = FlatUi.CreateImage(card.transform, "Rule", new Color(selected ? 0.12f : 1f, selected ? 0.16f : 1f, selected ? 0.13f : 1f, 0.18f), false, false);
-        FlatUi.PlaceCenter(rule.rectTransform, new Vector2(0f, 42f), new Vector2(330f, 2f));
+        FlatUi.PlaceCenter(rule.rectTransform, new Vector2(0f, 42f), new Vector2(300f, 2f));
 
-        FlatUi.CreateText(card.transform, "LeakLimit", "漏怪上限：" + leakLimit + " 只", 26, unlocked ? FlatUi.Gold : mutedInk,
-            TextAnchor.MiddleCenter, new Vector2(0f, -8f), new Vector2(360f, 38f));
+        FlatUi.CreateText(card.transform, "LeakLimit", "漏怪上限：" + leakLimit + " 只", 25, unlocked ? FlatUi.Gold : mutedInk,
+            TextAnchor.MiddleCenter, new Vector2(0f, -8f), new Vector2(340f, 38f));
 
         string note = !unlocked
-            ? (tier == DifficultyTier.Normal ? "通关简单后解锁" : "通关正常后解锁")
+            ? (tier == DifficultyTier.Normal ? "通关简单后解锁"
+                : tier == DifficultyTier.Hard ? "通关正常后解锁" : "通关困难后解锁")
             : "点击此卡立即开战";
         FlatUi.CreateText(card.transform, "Note", note, 22, mutedInk,
-            TextAnchor.MiddleCenter, new Vector2(0f, -56f), new Vector2(360f, 34f));
+            TextAnchor.MiddleCenter, new Vector2(0f, -56f), new Vector2(340f, 34f));
+        if (tier == DifficultyTier.Endless)
+        {
+            int best = CampaignProgress.BestEndlessWave;
+            FlatUi.CreateText(card.transform, "BestWave",
+                best > 0 ? "最佳纪录：第 " + best + " 波" : "尚未留下纪录", 20, mutedInk,
+                TextAnchor.MiddleCenter, new Vector2(0f, -88f), new Vector2(340f, 30f));
+        }
 
         Image status = FlatUi.CreateSurface(card.transform, "Status", new Vector2(0f, -132f), new Vector2(250f, 46f),
             !unlocked ? FlatUi.Hex("23372C") : selected ? FlatUi.DarkInk : FlatUi.GreenDock, false);
@@ -124,6 +133,7 @@ public class FlatLevelSelect : MonoBehaviour
     {
         if (tier == DifficultyTier.Normal) return "II";
         if (tier == DifficultyTier.Hard) return "III";
+        if (tier == DifficultyTier.Endless) return "∞";
         return "I";
     }
 

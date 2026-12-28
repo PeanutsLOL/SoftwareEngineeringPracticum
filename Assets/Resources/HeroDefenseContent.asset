@@ -12,18 +12,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac70665c16b7df94a82f0decdcba17b5, type: 3}
   m_Name: HeroDefenseContent
   m_EditorClassIdentifier: 
-  startingMoney: 350
+  startingMoney: 280
   firstWaveDelay: 25
   prepDuration: 15
   prepHealPerSecond: 0.02
   salaryInterval: 20
   salaryAmount: 20
   meleeBlockRange: 1.5
-  retreatRefundPercent: 80
+  retreatRefundPercent: 60
   retreatCooldown: 8
   cavalrySplashRadius: 2.2
   cavalrySplashFactor: 0.5
   cleaveSecondaryFactor: 0.5
+  fireOilCost: 60
+  fireOilRadius: 2.6
+  fireOilDamage: 55
+  fireOilBurnDamagePerSecond: 18
+  fireOilBurnDuration: 3.5
+  fireOilUsesPerWave: 1
+  rockfallCost: 80
+  rockfallRadius: 3
+  rockfallDamage: 130
+  rockfallStunSeconds: 1.8
+  rockfallUsesPerBattle: 1
+  armyOrderEveryWaves: 3
+  armyOrderChoices: 3
+  endlessHealthGrowthPerWave: 0.18
+  endlessAttackGrowthPerWave: 0.12
+  endlessSpeedGrowthPerWave: 0.02
+  endlessSpeedGrowthEveryWaves: 5
   heroList:
   - kind: 0
     displayName: "\u76FE\u536B"
@@ -200,18 +217,31 @@ MonoBehaviour:
     prefab: {fileID: 2712949869791034766, guid: b747283cf2b10ba418622c3306cb8720, type: 3}
     visualScale: 0.72
     maxHp: 46
-    moveSpeed: 3
+    moveSpeed: 3.8
     attackDamage: 11
     attackInterval: 1
     attackRange: 1.2
-    damageReductionPercent: 0
     bounty: 3
     ranged: 0
     splashRadius: 0
+    physicalDamageReductionPercent: 0
+    magicalDamageReductionPercent: 0
+    physicalDamageAmplificationPercent: 10
+    magicalDamageAmplificationPercent: 0
+    supportHealer: 0
+    healAmount: 0
+    healRadius: 0
+    healInterval: 2.5
+    boss: 0
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   - kind: 1
     displayName: "\u517D\u4EBA\u65A7\u624B"
     glyph: "\u65A7"
-    tagline: "\u8FD1\u6218 \xB7 \u9AD8\u653B\u6162\u5200"
+    tagline: "\u8FD1\u6218 \xB7 \u7269\u6297\uFF0C\u4F46\u6015\u6CD5\u672F"
     tint: {r: 0.9490196, g: 0.7764706, b: 0.63529414, a: 1}
     prefab: {fileID: 9183828989407597123, guid: f77f217446768d24b874e5fb42b5a778, type: 3}
     visualScale: 0.94
@@ -220,14 +250,28 @@ MonoBehaviour:
     attackDamage: 36
     attackInterval: 1.8
     attackRange: 1.4
-    damageReductionPercent: 0
     bounty: 8
     ranged: 0
     splashRadius: 0
+    physicalDamageReductionPercent: 10
+    magicalDamageReductionPercent: 0
+    physicalDamageAmplificationPercent: 0
+    magicalDamageAmplificationPercent: 10
+    supportHealer: 0
+    healAmount: 0
+    healRadius: 0
+    healInterval: 2.5
+    boss: 0
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   - kind: 2
     displayName: "\u5815\u843D\u9A91\u58EB\u4F8D\u4ECE"
     glyph: "\u9A91"
-    tagline: "\u8FD1\u6218\u8089\u76FE \xB7 45% \u51CF\u4F24"
+    tagline: "\u91CD\u7532 \xB7 \u7269\u7406\u51CF\u4F24 45%\uFF0C\u6CD5\u4F24\u589E
+      20%"
     tint: {r: 0.6666667, g: 0.74509805, b: 0.8627451, a: 1}
     prefab: {fileID: 2064805155565802999, guid: 484ee337a35b08c44a11bb9172d44d59, type: 3}
     visualScale: 0.94
@@ -236,14 +280,27 @@ MonoBehaviour:
     attackDamage: 26
     attackInterval: 1.6
     attackRange: 1.5
-    damageReductionPercent: 45
     bounty: 15
     ranged: 0
     splashRadius: 0
+    physicalDamageReductionPercent: 45
+    magicalDamageReductionPercent: 0
+    physicalDamageAmplificationPercent: 0
+    magicalDamageAmplificationPercent: 20
+    supportHealer: 0
+    healAmount: 0
+    healRadius: 0
+    healInterval: 2.5
+    boss: 0
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   - kind: 3
     displayName: "\u54E5\u5E03\u6797\u5F13\u624B"
     glyph: "\u5F13"
-    tagline: "\u8FDC\u7A0B \xB7 \u8840\u5C11\uFF0C5.0 \u5C04\u7A0B"
+    tagline: "\u8FDC\u7A0B \xB7 \u8F7B\u7532\uFF0C5.0 \u5C04\u7A0B"
     tint: {r: 0.61960787, g: 0.8352941, b: 0.5529412, a: 1}
     prefab: {fileID: 2712949869791034766, guid: b747283cf2b10ba418622c3306cb8720, type: 3}
     visualScale: 0.68
@@ -252,30 +309,56 @@ MonoBehaviour:
     attackDamage: 22
     attackInterval: 1.5
     attackRange: 5
-    damageReductionPercent: 0
     bounty: 6
     ranged: 1
     splashRadius: 0
+    physicalDamageReductionPercent: 0
+    magicalDamageReductionPercent: 0
+    physicalDamageAmplificationPercent: 15
+    magicalDamageAmplificationPercent: 0
+    supportHealer: 0
+    healAmount: 0
+    healRadius: 0
+    healInterval: 2.5
+    boss: 0
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   - kind: 4
     displayName: "\u517D\u4EBA\u8428\u6EE1"
     glyph: "\u8428"
-    tagline: "\u8FDC\u7A0B\u6CD5\u672F \xB7 1.8 \u8303\u56F4\u6E85\u5C04"
+    tagline: "\u8F85\u52A9 \xB7 \u5468\u671F\u6CBB\u7597\u9644\u8FD1\u654C\u4EBA"
     tint: {r: 0.7372549, g: 0.6431373, b: 0.9372549, a: 1}
     prefab: {fileID: 9183828989407597123, guid: f77f217446768d24b874e5fb42b5a778, type: 3}
     visualScale: 0.88
     maxHp: 140
     moveSpeed: 1.5
-    attackDamage: 30
+    attackDamage: 0
     attackInterval: 2.4
-    attackRange: 5.5
-    damageReductionPercent: 0
+    attackRange: 0
     bounty: 12
-    ranged: 1
-    splashRadius: 1.8
+    ranged: 0
+    splashRadius: 0
+    physicalDamageReductionPercent: 10
+    magicalDamageReductionPercent: 30
+    physicalDamageAmplificationPercent: 0
+    magicalDamageAmplificationPercent: 0
+    supportHealer: 1
+    healAmount: 50
+    healRadius: 4
+    healInterval: 2.6
+    boss: 0
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   - kind: 5
     displayName: "\u98DF\u4EBA\u9B54\u914B\u957F"
     glyph: "\u914B"
-    tagline: "\u7CBE\u82F1 \xB7 20% \u51CF\u4F24"
+    tagline: "\u9996\u9886 \xB7 \u534A\u8840\u7729\u6655\u5E76\u53EC\u5524\u63F4\u519B"
     tint: {r: 0.94509804, g: 0.6039216, b: 0.54509807, a: 1}
     prefab: {fileID: 2064805155565802999, guid: 484ee337a35b08c44a11bb9172d44d59, type: 3}
     visualScale: 1.45
@@ -284,10 +367,23 @@ MonoBehaviour:
     attackDamage: 70
     attackInterval: 1.8
     attackRange: 1.8
-    damageReductionPercent: 20
     bounty: 60
     ranged: 0
     splashRadius: 0
+    physicalDamageReductionPercent: 20
+    magicalDamageReductionPercent: 20
+    physicalDamageAmplificationPercent: 0
+    magicalDamageAmplificationPercent: 0
+    supportHealer: 0
+    healAmount: 0
+    healRadius: 0
+    healInterval: 2.5
+    boss: 1
+    bossTriggerHealthPercent: 50
+    bossStunRadius: 4.5
+    bossStunSeconds: 1.5
+    bossSummonCount: 4
+    bossSummonKind: 0
   difficultyList:
   - tier: 0
     displayName: "\u7B80\u5355"
@@ -296,21 +392,33 @@ MonoBehaviour:
     enemyHealthMultiplier: 0.8
     enemyAttackMultiplier: 0.8
     leakLimit: 5
+    endless: 0
   - tier: 1
     displayName: "\u6B63\u5E38"
     subtitle: "\u6807\u51C6\u9632\u7EBF\uFF0C\u6B63\u9762\u8FCE\u6218"
-    description: "\u6807\u51C6\u6570\u503C\uFF0C\u53EF\u6F0F 3 \u53EA\u3002\u901A\u5173\u7B80\u5355\u540E\u89E3\u9501\u3002"
+    description: "\u654C\u4EBA\u653B\u51FB\u66F4\u75DB\uFF0C\u53EF\u6F0F 3 \u53EA\u3002\u901A\u5173\u7B80\u5355\u540E\u89E3\u9501\u3002"
     enemyHealthMultiplier: 1
-    enemyAttackMultiplier: 1
+    enemyAttackMultiplier: 1.7
     leakLimit: 3
+    endless: 0
   - tier: 2
     displayName: "\u56F0\u96BE"
     subtitle: "\u591A\u6F0F\u4E00\u53EA\uFF0C\u9632\u7EBF\u5373\u7834"
     description: "\u654C\u4EBA\u66F4\u539A\u3001\u66F4\u75DB\uFF0C\u53EF\u6F0F 1
       \u53EA\u3002\u901A\u5173\u6B63\u5E38\u540E\u89E3\u9501\u3002"
-    enemyHealthMultiplier: 1.35
-    enemyAttackMultiplier: 1.2
+    enemyHealthMultiplier: 1.55
+    enemyAttackMultiplier: 1.7
     leakLimit: 1
+    endless: 0
+  - tier: 3
+    displayName: "\u65E0\u5C3D"
+    subtitle: "\u6F6E\u6C34\u4E0D\u9000\uFF0C\u7EAA\u5F55\u6C38\u65E0\u6B62\u5883"
+    description: "\u4E00\u6F0F\u5373\u8D25\u3002\u6BCF 3 \u6CE2\u9009\u62E9\u4E00\u5F20\u519B\u4EE4\uFF0C\u7B2C
+      13 \u6CE2\u8D77\u654C\u6F6E\u6301\u7EED\u53D8\u5F3A\u3002\u901A\u5173\u56F0\u96BE\u540E\u89E3\u9501\u3002"
+    enemyHealthMultiplier: 1.55
+    enemyAttackMultiplier: 1.7
+    leakLimit: 0
+    endless: 1
   waveList:
   - groups:
     - enemy: 0
@@ -426,3 +534,79 @@ MonoBehaviour:
     - enemy: 5
       count: 1
       interval: 1
+  armyOrderList:
+  - kind: 0
+    displayName: "\u52DF\u5175\u4EE4"
+    glyph: "\u52DF"
+    description: "\u90E8\u7F72\u8D39\u7528\u6BCF\u5C42 \xD70.85"
+    accent: {r: 0.8509804, g: 0.7254902, b: 0.43137255, a: 1}
+  - kind: 1
+    displayName: "\u94F8\u5175\u4EE4"
+    glyph: "\u94F8"
+    description: "\u5347\u7EA7\u8D39\u7528\u6BCF\u5C42 \xD70.85"
+    accent: {r: 0.7176471, g: 0.77254903, b: 0.54509807, a: 1}
+  - kind: 2
+    displayName: "\u519B\u9977\u4EE4"
+    glyph: "\u9977"
+    description: "\u6BCF 20 \u79D2\u519B\u9977 +5 / \u5C42"
+    accent: {r: 0.9098039, g: 0.79607844, b: 0.47058824, a: 1}
+  - kind: 3
+    displayName: "\u8D4F\u91D1\u4EE4"
+    glyph: "\u8D4F"
+    description: "\u51FB\u6740\u8D4F\u91D1 +20% / \u5C42"
+    accent: {r: 0.9411765, g: 0.7882353, b: 0.3764706, a: 1}
+  - kind: 4
+    displayName: "\u75BE\u98CE\u4EE4"
+    glyph: "\u75BE"
+    description: "\u5168\u4F53\u653B\u51FB\u901F\u5EA6 +10% / \u5C42"
+    accent: {r: 0.52156866, g: 0.78039217, b: 0.7607843, a: 1}
+  - kind: 5
+    displayName: "\u5F3A\u88AD\u4EE4"
+    glyph: "\u88AD"
+    description: "\u5168\u4F53\u82F1\u96C4\u653B\u51FB +15% / \u5C42"
+    accent: {r: 0.89411765, g: 0.7019608, b: 0.42745098, a: 1}
+  - kind: 6
+    displayName: "\u94C1\u58C1\u4EE4"
+    glyph: "\u58C1"
+    description: "\u5168\u4F53\u751F\u547D\u4E0A\u9650 +20% / \u5C42"
+    accent: {r: 0.5176471, g: 0.7058824, b: 0.4745098, a: 1}
+  - kind: 7
+    displayName: "\u8FDC\u671B\u4EE4"
+    glyph: "\u671B"
+    description: "\u5168\u4F53\u5C04\u7A0B +10% / \u5C42"
+    accent: {r: 0.7176471, g: 0.8117647, b: 0.5411765, a: 1}
+  - kind: 8
+    displayName: "\u5965\u672F\u4EE4"
+    glyph: "\u5965"
+    description: "\u6CD5\u5E08\u653B\u51FB +25% / \u5C42"
+    accent: {r: 0.7647059, g: 0.6509804, b: 0.91764706, a: 1}
+  - kind: 9
+    displayName: "\u7A7F\u6768\u4EE4"
+    glyph: "\u7A7F"
+    description: "\u5C04\u624B\u653B\u51FB +25% / \u5C42"
+    accent: {r: 0.8, g: 0.8352941, b: 0.5411765, a: 1}
+  - kind: 10
+    displayName: "\u7834\u9635\u4EE4"
+    glyph: "\u7834"
+    description: "\u8FD1\u6218\u82F1\u96C4\u653B\u51FB +25% / \u5C42"
+    accent: {r: 0.8627451, g: 0.6509804, b: 0.41960785, a: 1}
+  - kind: 11
+    displayName: "\u5723\u5149\u4EE4"
+    glyph: "\u6108"
+    description: "\u5976\u5988\u6CBB\u7597 +30% / \u5C42"
+    accent: {r: 0.50980395, g: 0.77254903, b: 0.6901961, a: 1}
+  - kind: 12
+    displayName: "\u7834\u7532\u4EE4"
+    glyph: "\u9510"
+    description: "\u654C\u4EBA\u53D7\u5230\u7684\u6240\u6709\u4F24\u5BB3 +8% / \u5C42"
+    accent: {r: 0.8862745, g: 0.54509807, b: 0.43137255, a: 1}
+  - kind: 13
+    displayName: "\u706B\u653B\u4EE4"
+    glyph: "\u708E"
+    description: "\u706B\u6CB9\u4E0E\u843D\u77F3\u4F24\u5BB3 +25% / \u5C42"
+    accent: {r: 0.9411765, g: 0.6509804, b: 0.3529412, a: 1}
+  - kind: 14
+    displayName: "\u8865\u7ED9\u4EE4"
+    glyph: "\u8865"
+    description: "\u6BCF\u6E05\u4E00\u6CE2\u989D\u5916 +25 \u519B\u9977 / \u5C42"
+    accent: {r: 0.8784314, g: 0.75686276, b: 0.48235294, a: 1}

@@ -34,20 +34,26 @@ public static class HeroDefenseSetup
             AssetDatabase.CreateAsset(content, ContentPath);
         }
 
-        content.startingMoney = 350;
+        content.startingMoney = 280;
         content.firstWaveDelay = 25f;
         content.prepDuration = 15f;
         content.prepHealPerSecond = 0.02f;
         content.salaryInterval = 20f;
         content.salaryAmount = 20;
         content.meleeBlockRange = 1.5f;
-        content.retreatRefundPercent = 80;
+        content.retreatRefundPercent = 60;
         content.retreatCooldown = 8f;
         content.cavalrySplashRadius = 2.2f;
         content.cavalrySplashFactor = 0.5f;
         content.cleaveSecondaryFactor = 0.5f;
+        content.armyOrderEveryWaves = 3;
+        content.armyOrderChoices = 3;
+        content.endlessHealthGrowthPerWave = 0.18f;
+        content.endlessAttackGrowthPerWave = 0.12f;
+        content.endlessSpeedGrowthPerWave = 0.02f;
+        content.endlessSpeedGrowthEveryWaves = 5;
 
-        content.SetData(BuildHeroes(), BuildEnemies(), BuildDifficulties(), BuildWaves());
+        content.SetData(BuildHeroes(), BuildEnemies(), BuildDifficulties(), BuildWaves(), BuildArmyOrders());
         EditorUtility.SetDirty(content);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -199,25 +205,41 @@ public static class HeroDefenseSetup
 
     private static EnemyDefinition[] BuildEnemies()
     {
-        return new[]
-        {
-            Enemy(EnemyKind.GoblinInfantry, "哥布林步兵", "步", "近战 · 又多又快", "Enemy3", 46f, 3.0f, 11f, 1.0f,
-                1.2f, 0, 3, false, 0f, 0.72f, Hex(0xC7E7AE)),
-            Enemy(EnemyKind.OrcAxe, "兽人斧手", "斧", "近战 · 高攻慢刀", "Enemy2", 175f, 1.7f, 36f, 1.8f,
-                1.4f, 0, 8, false, 0f, 0.94f, Hex(0xF2C6A2)),
-            Enemy(EnemyKind.FallenKnightSquire, "堕落骑士侍从", "骑", "近战肉盾 · 45% 减伤", "Enemy4", 380f, 1.4f,
-                26f, 1.6f, 1.5f, 45, 15, false, 0f, 0.94f, Hex(0xAABEDC)),
-            Enemy(EnemyKind.GoblinArcher, "哥布林弓手", "弓", "远程 · 血少，5.0 射程", "Enemy3", 70f, 2.2f,
-                22f, 1.5f, 5.0f, 0, 6, true, 0f, 0.68f, Hex(0x9ED58D)),
-            Enemy(EnemyKind.OrcShaman, "兽人萨满", "萨", "远程法术 · 1.8 范围溅射", "Enemy2", 140f, 1.5f,
-                30f, 2.4f, 5.5f, 0, 12, true, 1.8f, 0.88f, Hex(0xBCA4EF)),
-            Enemy(EnemyKind.OgreChieftain, "食人魔酋长", "酋", "精英 · 20% 减伤", "Enemy4", 1300f, 1.0f,
-                70f, 1.8f, 1.8f, 20, 60, false, 0f, 1.45f, Hex(0xF19A8B))
-        };
+        EnemyDefinition goblin = Enemy(EnemyKind.GoblinInfantry, "哥布林步兵", "步", "近战 · 又多又快",
+            "Enemy3", 46f, 3.8f, 11f, 1.0f, 1.2f, 0, 0, 10, 0, 3, false, 0f, 0.72f, Hex(0xC7E7AE));
+
+        EnemyDefinition orc = Enemy(EnemyKind.OrcAxe, "兽人斧手", "斧", "近战 · 物抗，但怕法术",
+            "Enemy2", 175f, 1.7f, 36f, 1.8f, 1.4f, 10, 0, 0, 10, 8, false, 0f, 0.94f, Hex(0xF2C6A2));
+
+        EnemyDefinition knight = Enemy(EnemyKind.FallenKnightSquire, "堕落骑士侍从", "骑",
+            "重甲 · 物理减伤 45%，法伤增 20%", "Enemy4", 380f, 1.4f, 26f, 1.6f, 1.5f,
+            45, 0, 0, 20, 15, false, 0f, 0.94f, Hex(0xAABEDC));
+
+        EnemyDefinition archer = Enemy(EnemyKind.GoblinArcher, "哥布林弓手", "弓", "远程 · 轻甲，5.0 射程",
+            "Enemy3", 70f, 2.2f, 22f, 1.5f, 5.0f, 0, 0, 15, 0, 6, true, 0f, 0.68f, Hex(0x9ED58D));
+
+        EnemyDefinition shaman = Enemy(EnemyKind.OrcShaman, "兽人萨满", "萨", "辅助 · 周期治疗附近敌人",
+            "Enemy2", 140f, 1.5f, 0f, 2.4f, 0f, 10, 30, 0, 0, 12, false, 0f, 0.88f, Hex(0xBCA4EF));
+        shaman.supportHealer = true;
+        shaman.healAmount = 50f;
+        shaman.healRadius = 4f;
+        shaman.healInterval = 2.6f;
+
+        EnemyDefinition boss = Enemy(EnemyKind.OgreChieftain, "食人魔酋长", "酋", "首领 · 半血眩晕并召唤援军",
+            "Enemy4", 1300f, 1.0f, 70f, 1.8f, 1.8f, 20, 20, 0, 0, 60, false, 0f, 1.45f, Hex(0xF19A8B));
+        boss.boss = true;
+        boss.bossTriggerHealthPercent = 50f;
+        boss.bossStunRadius = 4.5f;
+        boss.bossStunSeconds = 1.5f;
+        boss.bossSummonCount = 4;
+        boss.bossSummonKind = EnemyKind.GoblinInfantry;
+
+        return new[] { goblin, orc, knight, archer, shaman, boss };
     }
 
     private static EnemyDefinition Enemy(EnemyKind kind, string name, string glyph, string tagline,
-        string prefabName, float hp, float speed, float damage, float interval, float range, int reduction,
+        string prefabName, float hp, float speed, float damage, float interval, float range,
+        int physicalReduction, int magicalReduction, int physicalAmplification, int magicalAmplification,
         int bounty, bool ranged, float splash, float visualScale, Color tint)
     {
         EnemyDefinition enemy = new EnemyDefinition
@@ -234,7 +256,10 @@ public static class HeroDefenseSetup
             attackDamage = damage,
             attackInterval = interval,
             attackRange = range,
-            damageReductionPercent = reduction,
+            physicalDamageReductionPercent = physicalReduction,
+            magicalDamageReductionPercent = magicalReduction,
+            physicalDamageAmplificationPercent = physicalAmplification,
+            magicalDamageAmplificationPercent = magicalAmplification,
             bounty = bounty,
             ranged = ranged,
             splashRadius = splash
@@ -247,13 +272,14 @@ public static class HeroDefenseSetup
         return new[]
         {
             Difficulty(DifficultyTier.Easy, "简单", "先熟悉英雄与站位", "敌人更弱，可漏 5 只。始终开放。", 0.8f, 0.8f, 5),
-            Difficulty(DifficultyTier.Normal, "正常", "标准防线，正面迎战", "标准数值，可漏 3 只。通关简单后解锁。", 1f, 1f, 3),
-            Difficulty(DifficultyTier.Hard, "困难", "多漏一只，防线即破", "敌人更厚、更痛，可漏 1 只。通关正常后解锁。", 1.35f, 1.2f, 1)
+            Difficulty(DifficultyTier.Normal, "正常", "标准防线，正面迎战", "敌人攻击更痛，可漏 3 只。通关简单后解锁。", 1f, 1.7f, 3),
+            Difficulty(DifficultyTier.Hard, "困难", "多漏一只，防线即破", "敌人更厚、更痛，可漏 1 只。通关正常后解锁。", 1.55f, 1.7f, 1),
+            Difficulty(DifficultyTier.Endless, "无尽", "潮水不退，纪录永无止境", "一漏即败。每 3 波选择一张军令，第 13 波起敌潮持续变强。通关困难后解锁。", 1.55f, 1.7f, 0, true)
         };
     }
 
     private static DifficultyDefinition Difficulty(DifficultyTier tier, string name, string subtitle,
-        string description, float hpMultiplier, float attackMultiplier, int leakLimit)
+        string description, float hpMultiplier, float attackMultiplier, int leakLimit, bool endless = false)
     {
         return new DifficultyDefinition
         {
@@ -263,7 +289,43 @@ public static class HeroDefenseSetup
             description = description,
             enemyHealthMultiplier = hpMultiplier,
             enemyAttackMultiplier = attackMultiplier,
-            leakLimit = leakLimit
+            leakLimit = leakLimit,
+            endless = endless
+        };
+    }
+
+    private static ArmyOrderDefinition[] BuildArmyOrders()
+    {
+        return new[]
+        {
+            Order(ArmyOrderKind.RecruitDiscount, "募兵令", "募", "部署费用每层 ×0.85", 0xD9B96E),
+            Order(ArmyOrderKind.UpgradeDiscount, "铸兵令", "铸", "升级费用每层 ×0.85", 0xB7C58B),
+            Order(ArmyOrderKind.SalaryBonus, "军饷令", "饷", "每 20 秒军饷 +5 / 层", 0xE8CB78),
+            Order(ArmyOrderKind.BountyBonus, "赏金令", "赏", "击杀赏金 +20% / 层", 0xF0C960),
+            Order(ArmyOrderKind.AttackSpeed, "疾风令", "疾", "全体攻击速度 +10% / 层", 0x85C7C2),
+            Order(ArmyOrderKind.AllAttack, "强袭令", "袭", "全体英雄攻击 +15% / 层", 0xE4B36D),
+            Order(ArmyOrderKind.MaxHealth, "铁壁令", "壁", "全体生命上限 +20% / 层", 0x84B479),
+            Order(ArmyOrderKind.Range, "远望令", "望", "全体射程 +10% / 层", 0xB7CF8A),
+            Order(ArmyOrderKind.MageAttack, "奥术令", "奥", "法师攻击 +25% / 层", 0xC3A6EA),
+            Order(ArmyOrderKind.ArcherAttack, "穿杨令", "穿", "射手攻击 +25% / 层", 0xCCD58A),
+            Order(ArmyOrderKind.MeleeAttack, "破阵令", "破", "近战英雄攻击 +25% / 层", 0xDCA66B),
+            Order(ArmyOrderKind.HealBonus, "圣光令", "愈", "奶妈治疗 +30% / 层", 0x82C5B0),
+            Order(ArmyOrderKind.EnemyVulnerability, "破甲令", "锐", "敌人受到的所有伤害 +8% / 层", 0xE28B6E),
+            Order(ArmyOrderKind.SkillPower, "火攻令", "炎", "火油与落石伤害 +25% / 层", 0xF0A65A),
+            Order(ArmyOrderKind.WaveSupply, "补给令", "补", "每清一波额外 +25 军饷 / 层", 0xE0C17B)
+        };
+    }
+
+    private static ArmyOrderDefinition Order(ArmyOrderKind kind, string name, string glyph,
+        string description, int rgb)
+    {
+        return new ArmyOrderDefinition
+        {
+            kind = kind,
+            displayName = name,
+            glyph = glyph,
+            description = description,
+            accent = Hex(rgb)
         };
     }
 

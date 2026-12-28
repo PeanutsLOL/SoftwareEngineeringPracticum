@@ -31,7 +31,11 @@ public class HeroBattleHud : MonoBehaviour
     private FlatButtonView topRestartButton;
     private FlatButtonView topMenuButton;
     private FlatButtonView topSpeedButton;
+    private FlatButtonView earlyStartButton;
+    private FlatButtonView fireOilButton;
+    private FlatButtonView rockfallButton;
     private RectTransform wavePillRect;
+    private RectTransform noticeRect;
     private RectTransform dockRect;
     private int lastMoney = -1;
     private float moneyPulse;
@@ -84,6 +88,23 @@ public class HeroBattleHud : MonoBehaviour
     private Text settingsSensitivityValue;
     private bool settingsShown;
 
+    private GameObject armyOrderOverlay;
+    private readonly List<ArmyOrderCardView> armyOrderCards = new List<ArmyOrderCardView>();
+    private string armyOrderSignature = string.Empty;
+
+    private class ArmyOrderCardView
+    {
+        public GameObject root;
+        public Image background;
+        public Image badge;
+        public Image accent;
+        public Text glyph;
+        public Text nameText;
+        public Text description;
+        public FlatButtonView button;
+        public Text buttonLabel;
+    }
+
     private GameObject resultOverlay;
     private Text resultTitle;
     private Text resultSubtitle;
@@ -115,9 +136,11 @@ public class HeroBattleHud : MonoBehaviour
 
         BuildTopBar(root);
         BuildDock(root);
+        BuildSkillBar(root);
         BuildPlacementConfirm(root);
         BuildUpgradeCard(root);
         BuildSettingsOverlay(root);
+        BuildArmyOrderOverlay(root);
         BuildResultOverlay(root);
 
         RefreshAll();
@@ -136,8 +159,10 @@ public class HeroBattleHud : MonoBehaviour
             return;
 
         if (worldCamera == null) worldCamera = Camera.main;
+        HandleSkillHotkeys();
         RefreshResponsiveLayout();
         RefreshTopBar();
+        RefreshSkillBar();
         RefreshCards();
         RefreshInfo();
         RefreshUpgradeCard();
@@ -157,6 +182,7 @@ public class HeroBattleHud : MonoBehaviour
         if (battle == null || gameManager == null) return;
         RefreshResponsiveLayout();
         RefreshTopBar();
+        RefreshSkillBar();
         RefreshCards();
         RefreshInfo();
         RefreshUpgradeCard();
@@ -246,6 +272,15 @@ public class HeroBattleHud : MonoBehaviour
         waveText = FlatUi.CreateText(wavePill, "WaveText", "准备迎战", 30, FlatUi.Ink,
             TextAnchor.MiddleCenter, Vector2.zero, new Vector2(816f, 60f));
 
+        earlyStartButton = FlatUi.CreateButton(top, "EarlyStartButton", "提前开战", Vector2.zero,
+            new Vector2(224f, 48f), 24, FlatButtonStyle.Primary, OnEarlyStartClicked);
+        RectTransform earlyRect = (RectTransform)earlyStartButton.transform;
+        earlyRect.anchorMin = new Vector2(0.5f, 1f);
+        earlyRect.anchorMax = new Vector2(0.5f, 1f);
+        earlyRect.pivot = new Vector2(0.5f, 1f);
+        earlyRect.anchoredPosition = new Vector2(-44f, -104f);
+        earlyRect.sizeDelta = new Vector2(224f, 48f);
+
         Image moneyPill = FlatUi.CreateSurface(top, "MoneyPill", Vector2.zero, new Vector2(248f, 68f), FlatUi.GreenDock, true);
         FlatUi.PlaceTopLeft(moneyPill.rectTransform, 28f, 24f, new Vector2(248f, 68f));
         moneyText = FlatUi.CreateText(moneyPill.transform, "MoneyText", "军饷  ¥0", 32, FlatUi.Gold,
@@ -260,7 +295,7 @@ public class HeroBattleHud : MonoBehaviour
         FlatUi.PlaceTopRight(difficultyRect, 32f, 101f, new Vector2(300f, 34f));
         difficultyText = FlatUi.ConfigureText(difficultyRect, "难度 · 简单", 22, FlatUi.InkMuted, TextAnchor.MiddleRight);
 
-        RectTransform noticeRect = FlatUi.CreateRect("NoticePill", top);
+        noticeRect = FlatUi.CreateRect("NoticePill", top);
         noticeRect.anchorMin = new Vector2(0.5f, 1f);
         noticeRect.anchorMax = new Vector2(0.5f, 1f);
         noticeRect.pivot = new Vector2(0.5f, 1f);
@@ -290,6 +325,91 @@ public class HeroBattleHud : MonoBehaviour
     {
         if (pauseMenu == null || gameManager == null || !gameManager.IsPlaying) return;
         pauseMenu.ToggleSettings();
+    }
+
+    private void OnEarlyStartClicked()
+    {
+        if (battle == null || !IsBattlePlayingAndActive()) return;
+        battle.TryStartWaveEarly();
+    }
+
+    // ---------------------------------------------------------------------
+    // Global battle skill buttons
+    // ---------------------------------------------------------------------
+
+    private void BuildSkillBar(RectTransform root)
+    {
+        RectTransform bar = FlatUi.Stretch("SkillBar", root);
+        fireOilButton = FlatUi.CreateButton(bar, "FireOilButton", "火油", Vector2.zero,
+            new Vector2(240f, 50f), 22, FlatButtonStyle.Secondary, OnFireOilClicked);
+        FlatUi.PlaceBottomLeft((RectTransform)fireOilButton.transform, 46f, 216f, new Vector2(240f, 50f));
+        rockfallButton = FlatUi.CreateButton(bar, "RockfallButton", "落石", Vector2.zero,
+            new Vector2(240f, 50f), 22, FlatButtonStyle.Secondary, OnRockfallClicked);
+        FlatUi.PlaceBottomLeft((RectTransform)rockfallButton.transform, 296f, 216f, new Vector2(240f, 50f));
+    }
+
+    private void HandleSkillHotkeys()
+    {
+        if (!IsBattlePlayingAndActive()) return;
+        if (settingsOverlay != null && settingsOverlay.activeSelf) return;
+        if (Input.GetKeyDown(KeyCode.Q)) OnFireOilClicked();
+        if (Input.GetKeyDown(KeyCode.E)) OnRockfallClicked();
+        if (Input.GetKeyDown(KeyCode.T)) OnEarlyStartClicked();
+    }
+
+    private void OnFireOilClicked()
+    {
+        if (battle == null || !IsBattlePlayingAndActive()) return;
+        if (battle.ArmedSkill == BattleSkillKind.FireOil) battle.CancelSkillTargeting(true);
+        else battle.TryArmSkill(BattleSkillKind.FireOil);
+    }
+
+    private void OnRockfallClicked()
+    {
+        if (battle == null || !IsBattlePlayingAndActive()) return;
+        if (battle.ArmedSkill == BattleSkillKind.Rockfall) battle.CancelSkillTargeting(true);
+        else battle.TryArmSkill(BattleSkillKind.Rockfall);
+    }
+
+    private void RefreshSkillBar()
+    {
+        if (battle == null || battle.Content == null) return;
+        bool active = IsBattlePlayingAndActive();
+        bool fighting = battle.Phase == BattlePhase.Fighting && !battle.ResultResolved;
+        bool paused = IsBattlePaused();
+
+        RefreshSkillButton(fireOilButton, BattleSkillKind.FireOil, active, fighting, paused);
+        RefreshSkillButton(rockfallButton, BattleSkillKind.Rockfall, active, fighting, paused);
+    }
+
+    private void RefreshSkillButton(FlatButtonView view, BattleSkillKind kind, bool active, bool fighting, bool paused)
+    {
+        if (view == null) return;
+        string name = HeroBattleManager.GetSkillDisplayName(kind);
+        int cost = battle.GetSkillCost(kind);
+        int remaining = kind == BattleSkillKind.FireOil ? battle.FireOilUsesRemaining : battle.RockfallUsesRemaining;
+        bool armed = battle.ArmedSkill == kind;
+        bool affordable = battle.Money >= cost;
+        bool usable = active && fighting && remaining > 0 && affordable;
+        bool canPress = active && (armed || usable);
+        string label;
+
+        if (armed) label = name + " · 点击地面";
+        else if (remaining <= 0) label = name + (kind == BattleSkillKind.FireOil ? " · 本波已用" : " · 本场已用");
+        else if (!affordable) label = name + " ¥" + cost + " · 军饷不足";
+        else if (paused) label = name + " ¥" + cost + " · 暂停中";
+        else if (!fighting) label = name + " ¥" + cost + " · 开战可用";
+        else label = name + " ¥" + cost + " · 剩 " + remaining + " 次";
+
+        view.SetLabel(label);
+        view.SetStyle(armed ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary);
+        view.SetInteractable(canPress);
+        if (!canPress)
+            view.label.color = FlatUi.InkMuted;
+        else if (armed)
+            view.label.color = FlatUi.DarkInk;
+        else
+            view.label.color = FlatUi.Ink;
     }
 
     private void OnRestartTopClicked()
@@ -323,6 +443,18 @@ public class HeroBattleHud : MonoBehaviour
         if (topPauseButton != null)
             topPauseButton.SetLabel(pauseMenu != null && pauseMenu.IsManualPaused ? "继续" : "暂停");
 
+        bool canStartEarly = gameManager.IsPlaying && !IsBattlePaused() &&
+                             battle.Phase == BattlePhase.Preparing;
+        if (earlyStartButton != null)
+        {
+            if (earlyStartButton.gameObject.activeSelf != canStartEarly)
+                earlyStartButton.gameObject.SetActive(canStartEarly);
+            if (canStartEarly)
+                earlyStartButton.SetLabel("提前开战  +" + battle.GetEarlyStartBonus());
+        }
+        if (noticeRect != null)
+            noticeRect.anchoredPosition = new Vector2(0f, canStartEarly ? -160f : -102f);
+
         string notice = battle.LastNotice ?? string.Empty;
         bool showNotice = gameManager.IsPlaying && notice.Length > 0 &&
                           Time.unscaledTime - battle.LastNoticeUnscaledTime <= 2.2f;
@@ -339,8 +471,13 @@ public class HeroBattleHud : MonoBehaviour
         moneyPulse = Mathf.Max(0f, moneyPulse - Time.unscaledDeltaTime);
         moneyText.color = Color.Lerp(FlatUi.Gold, FlatUi.Ink, Mathf.Clamp01(moneyPulse / 0.32f));
 
-        leakText.text = "漏怪  " + battle.Leaked + " / " + battle.LeakLimit;
-        leakText.color = battle.Leaked >= battle.LeakLimit && battle.LeakLimit > 0
+        leakText.text = battle.LeakLimit <= 0
+            ? "漏怪  " + battle.Leaked + " · 一漏即败"
+            : "漏怪  " + battle.Leaked + " / " + battle.LeakLimit;
+        bool leakDanger = battle.LeakLimit <= 0
+            ? battle.Leaked > 0
+            : battle.Leaked >= battle.LeakLimit;
+        leakText.color = leakDanger
             ? FlatUi.Hex("F0A59B")
             : FlatUi.InkSoft;
         if (battle.Difficulty != null)
@@ -354,7 +491,15 @@ public class HeroBattleHud : MonoBehaviour
         }
         else if (!gameManager.IsPlaying)
         {
-            waveText.text = gameManager.State == GameOutcome.Victory ? "全部敌潮已击退" : "防线失守";
+            if (battle.IsEndless)
+                waveText.text = "无尽止步 · 最高 " + battle.BestEndlessWave + " 波";
+            else
+                waveText.text = gameManager.State == GameOutcome.Victory ? "全部敌潮已击退" : "防线失守";
+        }
+        else if (battle.IsArmyOrderChoiceOpen)
+        {
+            waveText.text = "军令待选 · 选择后继续";
+            waveText.color = FlatUi.Gold;
         }
         else if (battle.Phase == BattlePhase.Preparing)
         {
@@ -365,8 +510,11 @@ public class HeroBattleHud : MonoBehaviour
         }
         else
         {
-            waveText.text = "第 " + battle.CurrentWave + " / " + battle.TotalWaves +
-                            " 波 · 场上敌人 " + battle.AliveEnemies;
+            waveText.text = battle.IsEndless
+                ? "第 " + battle.CurrentWave + " 波 · 场上敌人 " + battle.AliveEnemies +
+                  " · 最高 " + battle.BestEndlessWave
+                : "第 " + battle.CurrentWave + " / " + battle.TotalWaves +
+                  " 波 · 场上敌人 " + battle.AliveEnemies;
         }
     }
 
@@ -540,6 +688,9 @@ public class HeroBattleHud : MonoBehaviour
     private void RefreshCards()
     {
         bool active = IsBattlePlayingAndActive();
+        int deployedCount = battle.DeployedHeroCount;
+        int maxDeployed = HeroBattleManager.MaxDeployedHeroes;
+        bool rosterFull = deployedCount >= maxDeployed;
         for (int i = 0; i < cards.Count; i++)
         {
             HeroCardView card = cards[i];
@@ -551,16 +702,19 @@ public class HeroBattleHud : MonoBehaviour
             bool deployed = battle.GetUnit(kind) != null;
             float cooldown = battle.GetCooldownRemaining(kind);
             bool affordable = battle.Money >= card.definition.cost;
+            bool rosterBlocked = rosterFull && !deployed;
 
-            card.button.interactable = active;
+            card.button.interactable = active && !rosterBlocked;
             card.button.colors = FlatUi.ColorsForStyle(isActive ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary);
             card.background.color = Color.white;
 
-            Color main = isActive ? FlatUi.DarkInk : FlatUi.Ink;
-            Color soft = isActive ? FlatUi.DarkSoft : FlatUi.InkSoft;
+            Color main = isActive ? FlatUi.DarkInk : (rosterBlocked ? FlatUi.InkMuted : FlatUi.Ink);
+            Color soft = isActive ? FlatUi.DarkSoft : (rosterBlocked ? FlatUi.InkMuted : FlatUi.InkSoft);
             card.nameText.color = main;
             card.roleText.color = soft;
-            card.glyph.color = isActive ? FlatUi.DarkInk : card.definition.accent;
+            card.glyph.color = isActive
+                ? FlatUi.DarkInk
+                : (rosterBlocked ? new Color(card.definition.accent.r, card.definition.accent.g, card.definition.accent.b, 0.42f) : card.definition.accent);
             card.badge.color = isActive ? new Color(0f, 0f, 0f, 0.1f) : new Color(1f, 1f, 1f, 0.08f);
 
             if (deployed)
@@ -574,6 +728,12 @@ public class HeroBattleHud : MonoBehaviour
                 card.statusText.text = "冷却 " + cooldown.ToString("0.0") + " 秒";
                 card.statusText.color = isActive ? FlatUi.DarkInk : FlatUi.Hex("F3D28A");
                 card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.Gold;
+            }
+            else if (rosterBlocked)
+            {
+                card.statusText.text = "阵容已满 · 先退下一人";
+                card.statusText.color = FlatUi.InkMuted;
+                card.priceText.color = FlatUi.InkMuted;
             }
             else if (!affordable)
             {
@@ -592,11 +752,38 @@ public class HeroBattleHud : MonoBehaviour
 
     private void RefreshInfo()
     {
+        if (battle.ArmedSkill != BattleSkillKind.None && battle.Content != null)
+        {
+            if (battle.ArmedSkill == BattleSkillKind.FireOil)
+            {
+                infoTitle.text = "火油 · 选择落点";
+                infoHint.text = "左键点击任意地面释放，右键或 Esc 取消。";
+                infoTip.text = "每波限 1 次 · 当前波剩 " + battle.FireOilUsesRemaining +
+                               " 次 · 2.6 格持续灼烧";
+            }
+            else
+            {
+                infoTitle.text = "落石 · 选择落点";
+                infoHint.text = "左键点击任意地面释放，右键或 Esc 取消。";
+                infoTip.text = "每场限 1 次 · 本场剩 " + battle.RockfallUsesRemaining +
+                               " 次 · 3 格伤害与 1.8 秒眩晕";
+            }
+            infoHint.color = FlatUi.Gold;
+            return;
+        }
+
         HeroUnit selected = battle.SelectedHero;
         if (selected != null && selected.IsAlive)
         {
             HeroDefinition def = selected.Definition;
             infoTitle.text = def.displayName + (selected.IsMaxLevel ? " · 精锐" : " · 基础");
+            if (selected.IsStunned)
+            {
+                infoHint.text = "眩晕中 · 还剩 " + selected.StunRemaining.ToString("0.0") + " 秒";
+                infoHint.color = FlatUi.Gold;
+                infoTip.text = def.specialText;
+                return;
+            }
             infoHint.text = battle.IsTowerWallRanged(def.kind, selected.Host)
                 ? "高台视野生效 · 有效射程已覆盖道路。"
                 : "点击右侧面板可升级或退下。";
@@ -630,15 +817,25 @@ public class HeroBattleHud : MonoBehaviour
                     ? "点击石路或草地上的空位部署。"
                     : "点击塔墙或草地上的空位部署。";
                 infoHint.color = FlatUi.InkSoft;
-                infoTip.text = "每位英雄同时只能在场一个";
+                infoTip.text = "最多上阵 " + HeroBattleManager.MaxDeployedHeroes + " 人 · 当前已上阵 " +
+                                battle.DeployedHeroCount + " 人";
                 return;
             }
         }
 
         infoTitle.text = "选择英雄";
-        infoHint.text = "点击下方英雄卡，再点布防格。";
+        infoHint.text = "已上阵 " + battle.DeployedHeroCount + " / " + HeroBattleManager.MaxDeployedHeroes +
+                        " · 点击下方英雄卡，再点布防格。";
         infoHint.color = FlatUi.InkSoft;
-        infoTip.text = string.Empty;
+        infoTip.text = rosterFullAtHud()
+            ? "最多上阵 " + HeroBattleManager.MaxDeployedHeroes + " 人；先选中场上英雄并点“退下”，才能换人。"
+            : "最多上阵 " + HeroBattleManager.MaxDeployedHeroes + " 人 · 主动退下返还 " +
+              (battle.Content != null ? battle.Content.retreatRefundPercent : 0) + "% 投资";
+    }
+
+    private bool rosterFullAtHud()
+    {
+        return battle != null && battle.IsRosterFull;
     }
 
     // ---------------------------------------------------------------------
@@ -681,7 +878,8 @@ public class HeroBattleHud : MonoBehaviour
     private void RefreshUpgradeCard()
     {
         HeroUnit unit = battle.SelectedHero;
-        bool show = IsBattlePlayingAndActive() && unit != null && unit.IsAlive;
+        bool show = IsBattlePlayingAndActive() && battle.ArmedSkill == BattleSkillKind.None &&
+                    unit != null && unit.IsAlive;
         if (upgradeRoot.gameObject.activeSelf != show)
         {
             upgradeRoot.gameObject.SetActive(show);
@@ -814,8 +1012,21 @@ public class HeroBattleHud : MonoBehaviour
             if (!PlaceWorldBar(view, enemy.HealthBarAnchor, playing)) continue;
             float frac = Mathf.Clamp01(enemy.CurrentHp / Mathf.Max(1f, enemy.MaxHp));
             view.fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, view.fillWidth * frac), 6f);
-            view.label.text = enemy.DisplayName;
-            view.label.color = FlatUi.Ink;
+            if (enemy.IsStunned)
+            {
+                view.label.text = enemy.DisplayName + " · 眩晕";
+                view.label.color = FlatUi.Hex("BFDDF7");
+            }
+            else if (enemy.IsBurning)
+            {
+                view.label.text = enemy.DisplayName + " · 灼烧";
+                view.label.color = FlatUi.Hex("FFB069");
+            }
+            else
+            {
+                view.label.text = enemy.DisplayName;
+                view.label.color = FlatUi.Ink;
+            }
         }
 
         staleEnemyBars.Clear();
@@ -839,7 +1050,7 @@ public class HeroBattleHud : MonoBehaviour
         RectTransform root = FlatUi.CreateRect("EnemyWorldBar", worldLayer);
         FlatUi.PlaceCenter(root, Vector2.zero, new Vector2(120f, 38f));
         Text label = FlatUi.CreateText(root, "Label", enemy.DisplayName, 18, FlatUi.Ink,
-            TextAnchor.MiddleCenter, new Vector2(0f, 10f), new Vector2(118f, 24f));
+            TextAnchor.MiddleCenter, new Vector2(0f, 10f), new Vector2(232f, 24f));
         Image bar = FlatUi.CreateImage(root, "Bar", new Color(0.035f, 0.075f, 0.052f, 0.92f), true, false);
         FlatUi.PlaceCenter(bar.rectTransform, new Vector2(0f, -10f), new Vector2(84f, 10f));
         Image fill = FlatUi.CreateImage(bar.transform, "Fill", FlatUi.Hex("D97B6C"), false, false);
@@ -967,6 +1178,94 @@ public class HeroBattleHud : MonoBehaviour
             settingsSensitivityValue.text = GameSettings.CameraSensitivity.ToString("0.00") + "×";
     }
 
+    private void BuildArmyOrderOverlay(RectTransform root)
+    {
+        RectTransform overlay = BuildOverlayRoot(root, "ArmyOrderOverlay", new Color(0.025f, 0.060f, 0.040f, 0.88f));
+        Image panel = FlatUi.CreateSurface(overlay, "Panel", Vector2.zero, new Vector2(1500f, 700f), FlatUi.GreenDeep);
+
+        Image accent = FlatUi.CreateImage(panel.transform, "Accent", FlatUi.Gold, true, false);
+        FlatUi.PlaceCenter(accent.rectTransform, new Vector2(0f, 315f), new Vector2(120f, 8f));
+        FlatUi.CreateText(panel.transform, "Title", "选择军令", 64, FlatUi.Gold,
+            TextAnchor.MiddleCenter, new Vector2(0f, 258f), new Vector2(1000f, 80f));
+        FlatUi.CreateText(panel.transform, "Subtitle", "三选一 · 选择后立即生效，本局有效。", 26, FlatUi.InkSoft,
+            TextAnchor.MiddleCenter, new Vector2(0f, 196f), new Vector2(1000f, 38f));
+        FlatUi.CreateText(panel.transform, "Hint", "军令会越叠越强 · 选择后下一波继续", 22, FlatUi.InkMuted,
+            TextAnchor.MiddleCenter, new Vector2(0f, -312f), new Vector2(1000f, 34f));
+
+        for (int i = 0; i < 3; i++)
+        {
+            int slot = i;
+            float x = -460f + i * 460f;
+            Image card = FlatUi.CreateSurface(panel.transform, "ArmyOrderCard" + i,
+                new Vector2(x, -32f), new Vector2(440f, 360f), FlatUi.GreenDock);
+            ArmyOrderCardView view = new ArmyOrderCardView();
+            view.root = card.gameObject;
+            view.background = card;
+            view.accent = FlatUi.CreateImage(card.transform, "Accent", FlatUi.Gold, true, false);
+            FlatUi.PlaceCenter(view.accent.rectTransform, new Vector2(0f, 174f), new Vector2(76f, 6f));
+            view.badge = FlatUi.CreateSurface(card.transform, "Badge", new Vector2(0f, 108f),
+                new Vector2(76f, 76f), FlatUi.GreenDeep);
+            view.glyph = FlatUi.CreateText(view.badge.transform, "Glyph", "令", 38, FlatUi.Ink,
+                TextAnchor.MiddleCenter, Vector2.zero, new Vector2(72f, 68f));
+            view.nameText = FlatUi.CreateText(card.transform, "Name", "军令", 40, FlatUi.Ink,
+                TextAnchor.MiddleCenter, new Vector2(0f, 46f), new Vector2(400f, 48f));
+            view.description = FlatUi.CreateText(card.transform, "Description", string.Empty, 24, FlatUi.InkSoft,
+                TextAnchor.MiddleCenter, new Vector2(0f, -42f), new Vector2(376f, 118f), true);
+            view.button = FlatUi.CreateButton(card.transform, "ArmyOrderButton" + i, "选择此令",
+                new Vector2(0f, -132f), new Vector2(300f, 64f), 29, FlatButtonStyle.Primary,
+                () => OnArmyOrderSlotClicked(slot));
+            armyOrderCards.Add(view);
+        }
+
+        armyOrderOverlay = overlay.gameObject;
+    }
+
+    private void OnArmyOrderSlotClicked(int index)
+    {
+        if (battle == null || gameManager == null || !gameManager.IsPlaying || !battle.IsArmyOrderChoiceOpen)
+            return;
+        if (index < 0 || index >= battle.ArmyOrderChoices.Count)
+            return;
+        battle.ChooseArmyOrder(battle.ArmyOrderChoices[index]);
+    }
+
+    private void RefreshArmyOrderOverlay()
+    {
+        if (battle == null || gameManager == null) return;
+        bool show = gameManager.IsPlaying && battle.IsArmyOrderChoiceOpen;
+        if (armyOrderOverlay != null && armyOrderOverlay.activeSelf != show)
+            armyOrderOverlay.SetActive(show);
+        if (!show) return;
+
+        IReadOnlyList<ArmyOrderKind> choices = battle.ArmyOrderChoices;
+        var signature = new System.Text.StringBuilder();
+        for (int i = 0; i < choices.Count; i++)
+            signature.Append((int)choices[i]).Append(',');
+        string wantedSignature = signature.ToString();
+        bool changed = wantedSignature != armyOrderSignature;
+        armyOrderSignature = wantedSignature;
+
+        for (int i = 0; i < armyOrderCards.Count; i++)
+        {
+            ArmyOrderCardView view = armyOrderCards[i];
+            bool active = i < choices.Count;
+            if (view.root.activeSelf != active) view.root.SetActive(active);
+            if (!active) continue;
+            if (!changed) { view.button.SetInteractable(true); continue; }
+
+            ArmyOrderDefinition definition = battle.Content.GetArmyOrder(choices[i]);
+            if (definition == null) continue;
+            Color tone = definition.accent;
+            view.accent.color = tone;
+            view.badge.color = Color.Lerp(FlatUi.GreenDeep, tone, 0.35f);
+            view.glyph.text = definition.glyph;
+            view.nameText.text = definition.displayName;
+            view.description.text = definition.description;
+            view.button.SetLabel("选择此令");
+            view.button.SetInteractable(true);
+        }
+    }
+
     private void BuildResultOverlay(RectTransform root)
     {
         RectTransform overlay = BuildOverlayRoot(root, "ResultOverlay", new Color(0.035f, 0.075f, 0.052f, 0.86f));
@@ -998,6 +1297,22 @@ public class HeroBattleHud : MonoBehaviour
     private void RefreshResultContent()
     {
         bool victory = gameManager.State == GameOutcome.Victory;
+        if (battle.IsEndless)
+        {
+            Color endlessAccent = FlatUi.Hex("F0A59B");
+            resultAccent.color = endlessAccent;
+            resultTitle.text = "无尽止步";
+            resultTitle.color = endlessAccent;
+            resultSubtitle.text = "第 " + battle.CurrentWave + " 波防线告破 · 最高纪录 第 " +
+                                  battle.BestEndlessWave + " 波";
+            resultReward.text = "击退 " + battle.Kills + "  ·  漏怪 " + battle.Leaked +
+                                "  ·  击破 " + battle.WavesCleared + " 波";
+            resultReward.color = FlatUi.InkSoft;
+            resultRetryButton.SetLabel("再来一局");
+            resultBackButton.SetLabel("回主菜单");
+            resultMeta.text = "难度 · 无尽";
+            return;
+        }
         Color accent = victory ? FlatUi.Gold : FlatUi.Hex("F0A59B");
         resultAccent.color = accent;
         resultTitle.text = victory ? "防线守住了" : "防线失守";
@@ -1044,6 +1359,8 @@ public class HeroBattleHud : MonoBehaviour
             settingsShown = false;
             PlayerPrefs.Save();
         }
+
+        RefreshArmyOrderOverlay();
 
         bool showResult = !playing;
         if (resultOverlay != null && resultOverlay.activeSelf != showResult)

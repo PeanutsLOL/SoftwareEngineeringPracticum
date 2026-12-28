@@ -45,7 +45,15 @@ public class PauseMenuController : MonoBehaviour
 
     public bool IsManualPaused { get { return manualPaused; } }
     public bool IsSettingsOpen { get { return settingsOpen; } }
-    public bool IsScenePaused { get { return manualPaused || settingsOpen; } }
+    public bool IsArmyOrderChoiceOpen
+    {
+        get
+        {
+            return HeroBattleManager.Instance != null &&
+                   HeroBattleManager.Instance.IsArmyOrderChoiceOpen;
+        }
+    }
+    public bool IsScenePaused { get { return manualPaused || settingsOpen || IsArmyOrderChoiceOpen; } }
     public int SpeedMultiplier { get { return speedMultiplier; } }
 
     private void Awake()
@@ -165,7 +173,7 @@ public class PauseMenuController : MonoBehaviour
 
     private bool CanControl()
     {
-        return gameManager == null || gameManager.IsPlaying;
+        return (gameManager == null || gameManager.IsPlaying) && !IsArmyOrderChoiceOpen;
     }
 
     /// <summary>Cycles battle speed through 1x, 2x and 3x. Pausing keeps the chosen speed.</summary>
@@ -187,14 +195,20 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
 
-        IsPaused = manualPaused || settingsOpen;
+        IsPaused = manualPaused || settingsOpen || IsArmyOrderChoiceOpen;
         Time.timeScale = IsPaused ? 0f : speedMultiplier;
         RefreshVisuals();
     }
 
+    /// <summary>Called by battle systems that add their own managed pause-overlay.</summary>
+    public void ReapplyPauseState()
+    {
+        ApplyPauseState();
+    }
+
     private void RefreshVisuals()
     {
-        bool paused = manualPaused || settingsOpen;
+        bool paused = manualPaused || settingsOpen || IsArmyOrderChoiceOpen;
 
         if (pauseIcon != null)
         {
@@ -204,7 +218,7 @@ public class PauseMenuController : MonoBehaviour
         }
 
         if (pausedLabel != null)
-            pausedLabel.SetActive(manualPaused && !settingsOpen);
+            pausedLabel.SetActive(manualPaused && !settingsOpen && !IsArmyOrderChoiceOpen);
     }
 
     private void ShowOverlay()

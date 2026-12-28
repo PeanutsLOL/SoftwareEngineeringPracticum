@@ -110,8 +110,8 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Check(battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Normal,
             "verification runs against the Normal difficulty definition");
         Check(battle.Difficulty.enemyHealthMultiplier == 1f &&
-              battle.Difficulty.enemyAttackMultiplier == 1f,
-            "Normal has no enemy health or attack scaling");
+              battle.Difficulty.enemyAttackMultiplier == 1.7f,
+            "Normal keeps authored health and scales enemy attack by 1.70");
 
         // ---------------------------------------------------------------
         // Enemy data contract: all six kinds exist and have usable prefabs.
@@ -133,12 +133,20 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         EnemyDefinition shaman = battle.Content.GetEnemy(EnemyKind.OrcShaman);
         EnemyDefinition ogre = battle.Content.GetEnemy(EnemyKind.OgreChieftain);
         Check(infantry.moveSpeed > 2f, "goblin infantry is a fast enemy");
-        Check(knight.damageReductionPercent == 45, "FallenKnightSquire has 45% damage reduction");
-        Check(shaman.ranged && shaman.splashRadius > 0f, "OrcShaman is a ranged splash attacker");
-        Check(ogre.maxHp >= 1000f && ogre.bounty >= 50, "OgreChieftain is the heavy elite");
-        // The Ogre carries armor, so make the hero-skill expectations net of that
-        // reduction. "Full splash" means no additional AoE falloff on top of armor.
-        float ogreMitigation = 1f - ogre.damageReductionPercent / 100f;
+        Check(knight.physicalDamageReductionPercent == 45 &&
+              knight.magicalDamageReductionPercent == 0 &&
+              knight.magicalDamageAmplificationPercent == 20,
+            "FallenKnightSquire resists physical damage by 45% but takes 20% extra magic damage");
+        Check(shaman.supportHealer && !shaman.ranged && shaman.attackDamage <= 0f &&
+              shaman.healAmount > 0f && shaman.healRadius > 0f,
+            "OrcShaman is a non-attacking support healer");
+        Check(ogre.boss && ogre.maxHp >= 1000f && ogre.bounty >= 50 &&
+              ogre.bossSummonCount == 4,
+            "OgreChieftain is the heavy boss that summons four reinforcements");
+        // The Ogre carries armour against both damage types, so the legacy hero-skill
+        // expectations stay net of 20% mitigation. "Full splash" means no additional
+        // AoE falloff on top of that mitigation.
+        float ogreMitigation = 1f - ogre.physicalDamageReductionPercent / 100f;
 
         // ---------------------------------------------------------------
         // Enemy nameplates: every spawned kind carries its Chinese name.
@@ -185,11 +193,13 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Vector3 safe = battle.SpawnPoint + new Vector3(30f, 0f, 30f);
         Enemy hard = MakeEnemy(EnemyKind.FallenKnightSquire, safe);
         hard.Configure(knight, battle.Content.GetDifficulty(DifficultyTier.Hard));
-        Check(Approx(hard.MaxHp, knight.maxHp * 1.35f, 0.05f),
-            "Hard scales enemy health by 1.35, got " + hard.MaxHp.ToString("0.00"));
-        Check(Approx(hard.AttackDamage, knight.attackDamage * 1.2f, 0.05f),
-            "Hard scales enemy attack by 1.20, got " + hard.AttackDamage.ToString("0.00"));
-        Check(hard.DamageReductionPercent == 45, "armor value survives Configure");
+        Check(Approx(hard.MaxHp, knight.maxHp * 1.55f, 0.05f),
+            "Hard scales enemy health by 1.55, got " + hard.MaxHp.ToString("0.00"));
+        Check(Approx(hard.AttackDamage, knight.attackDamage * 1.7f, 0.05f),
+            "Hard scales enemy attack by 1.70, got " + hard.AttackDamage.ToString("0.00"));
+        Check(Approx(hard.GetIncomingDamageMultiplier(DamageType.Physical), 0.55f, 0.001f) &&
+              Approx(hard.GetIncomingDamageMultiplier(DamageType.Magical), 1.2f, 0.001f),
+            "physical and magical multipliers survive Configure");
         hard.SetSpeed(0f);
         Destroy(hard.gameObject);
         yield return null;
@@ -197,7 +207,7 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Enemy armored = MakeEnemy(EnemyKind.FallenKnightSquire, safe);
         float bluntBefore = armored.CurrentHp;
         armored.TakeDamage(100f);
-        float expectedLoss = 100f * (1f - armored.DamageReductionPercent / 100f);
+        float expectedLoss = 100f * armored.GetIncomingDamageMultiplier(DamageType.Physical);
         Check(Approx(armored.CurrentHp, bluntBefore - expectedLoss, 0.05f),
             "45% armor turns 100 raw damage into 55 HP loss, got " + (bluntBefore - armored.CurrentHp).ToString("0.00"));
         armored.SetSpeed(0f);
@@ -261,12 +271,19 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         Vector3 rangedPoint = SafeWaypoint(12);
         HeroUnit splashShield = MakeHero(HeroKind.ShieldGuard, rangedPoint);
         HeroUnit splashWarrior = MakeHero(HeroKind.Warrior, rangedPoint + new Vector3(0.5f, 0f, 0f));
-        Enemy ranged = MakeEnemy(EnemyKind.OrcShaman, rangedPoint + new Vector3(4.5f, 0f, 0f));
-        float shamanStart = ranged.CurrentHp;
-        Vector3 shamanPosition = ranged.transform.position;
+        // Use a controlled splash profile on a real ranged enemy prefab: this exercises
+        // the engine's ranged-attack splash path independently from the shaman's new
+        // support-only role.
+        Enemy ranged = MakeEnemy(EnemyKind.GoblinArcher, rangedPoint + new Vector3(4.5f, 0f, 0f));
+        SetPrivate(ranged, "attackDamage", 30f);
+        SetPrivate(ranged, "attackInterval", 0.75f);
+        SetPrivate(ranged, "attackRange", 5.0f);
+        SetPrivate(ranged, "splashRadius", 1.8f);
+        ranged.SetSpeed(2f);
+        Vector3 rangedPosition = ranged.transform.position;
         float shieldBeforeHit = splashShield.CurrentHp;
         float warriorBeforeHit = splashWarrior.CurrentHp;
-        yield return new WaitForSeconds(1.45f);
+        yield return new WaitForSeconds(0.55f);
         float expectedShieldLoss = ranged.AttackDamage * (1f - splashShield.DamageReductionPercent / 100f);
         float expectedWarriorLoss = ranged.AttackDamage;
         Check(splashShield.CurrentHp < shieldBeforeHit && splashWarrior.CurrentHp < warriorBeforeHit,
@@ -275,10 +292,8 @@ public class HeroCombatVerifyRunner : MonoBehaviour
             "ranged splash respects the primary target's armor");
         Check(Approx(warriorBeforeHit - splashWarrior.CurrentHp, expectedWarriorLoss, 0.1f),
             "ranged splash deals full damage to a secondary target");
-        Check(Approx(HeroBattleManager.FlatDistance(ranged.transform.position, shamanPosition), 0f, 0.05f),
+        Check(Approx(HeroBattleManager.FlatDistance(ranged.transform.position, rangedPosition), 0f, 0.05f),
             "a ranged enemy with a target in range does not keep walking");
-        Check(Approx(ranged.CurrentHp, shamanStart, 0.05f),
-            "the melee support cannot reach the shaman from 4.5 units away");
         yield return ResetArena();
 
         // ---------------------------------------------------------------
@@ -405,6 +420,225 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         yield return ResetArena();
 
         // ---------------------------------------------------------------
+        // Priority target locks: only Archer and Mage. Clicking an enemy
+        // locks it, overtakes the default target search and shows a thin ground
+        // ring. Locks hold on the approach (B) and inside range (A), then clear
+        // on the way out (C), or when the target dies, is gone, or retreats.
+        // ---------------------------------------------------------------
+        yield return ResetArena();
+        Time.timeScale = 4f;
+        HeroUnit lockArcher = MakeHero(HeroKind.Archer, SafeWaypoint(24));
+        Enemy frontByDefault = MakeEnemy(EnemyKind.OgreChieftain,
+            lockArcher.transform.position + new Vector3(2.0f, 0f, 0f));
+        Enemy chosenByClick = MakeEnemy(EnemyKind.OgreChieftain,
+            lockArcher.transform.position + new Vector3(0f, 0f, 1.4f));
+        FreezeCombatant(frontByDefault);
+        FreezeCombatant(chosenByClick);
+        SetPrivate(frontByDefault, "routeProgress", 0.9f);
+        SetPrivate(chosenByClick, "routeProgress", 0.2f);
+        HeroUnit nonLocking = MakeHero(HeroKind.Warrior, SafeWaypoint(0));
+
+        Check(HeroBattleManager.SupportsPriorityTarget(HeroKind.Archer) &&
+              HeroBattleManager.SupportsPriorityTarget(HeroKind.Mage) &&
+              !HeroBattleManager.SupportsPriorityTarget(HeroKind.Warrior) &&
+              !HeroBattleManager.SupportsPriorityTarget(HeroKind.Cleric),
+            "only Archer and Mage support a manual priority target");
+        Check(!battle.SetPriorityTarget(nonLocking, chosenByClick) &&
+              battle.GetPriorityTarget(nonLocking) == null,
+            "a Warrior cannot assign a priority target");
+
+        battle.SelectHero(lockArcher);
+        Vector3 lockScreen = Camera.main.WorldToScreenPoint(chosenByClick.AimPoint);
+        bool lockClick = lockScreen.z > 0f && battle.ProcessWorldClick(lockScreen);
+        Check(lockClick && battle.GetPriorityTarget(lockArcher) == chosenByClick,
+            "clicking an enemy while an Archer is selected locks that enemy");
+        Check(battle.FindAttackTarget(lockArcher) == chosenByClick,
+            "the Archer's locked target overrides the default front-most pick");
+
+        yield return new WaitForSeconds(0.35f);
+        Check(chosenByClick.CurrentHp < ogre.maxHp &&
+              Approx(frontByDefault.CurrentHp, ogre.maxHp, 0.1f),
+            "the Archer shoots its locked target, not the higher-progress enemy");
+        LineRenderer archerLockRing = battle.GetPriorityTargetRing(HeroKind.Archer);
+        Check(archerLockRing != null && archerLockRing.enabled &&
+              HeroBattleManager.FlatDistance(archerLockRing.bounds.center, chosenByClick.transform.position) < 0.3f,
+            "the Archer target lock shows a ground ring that follows the chosen enemy");
+        ScreenCapture.CaptureScreenshot(Path.Combine(HeroCombatVerify.Dir, "target-lock-archer.png"));
+        yield return new WaitForSeconds(0.25f);
+
+        chosenByClick.transform.position = lockArcher.transform.position + new Vector3(11f, 0f, 0f);
+        yield return new WaitForSeconds(0.4f);
+        Check(battle.GetPriorityTarget(lockArcher) == null &&
+              archerLockRing != null && !archerLockRing.enabled,
+            "moving the locked target outside range releases the Archer lock and marker");
+        Check(battle.FindAttackTarget(lockArcher) == frontByDefault,
+            "the Archer immediately resumes automatic targeting after the lock is released");
+        yield return new WaitForSeconds(0.35f);
+        Check(frontByDefault.CurrentHp < ogre.maxHp - 0.1f,
+            "the Archer attacks the automatic target after its out-of-range lock clears");
+
+        Vector3 switchScreen = Camera.main.WorldToScreenPoint(frontByDefault.AimPoint);
+        bool switchClick = switchScreen.z > 0f && battle.ProcessWorldClick(switchScreen);
+        Check(switchClick && battle.GetPriorityTarget(lockArcher) == frontByDefault,
+            "clicking another enemy replaces the Archer's priority target");
+        yield return new WaitForSeconds(0.35f);
+        Check(frontByDefault.CurrentHp < ogre.maxHp,
+            "the replacement priority target becomes the enemy being attacked");
+
+        chosenByClick.transform.position = lockArcher.transform.position + new Vector3(0f, 0f, 2.2f);
+        yield return null;
+        float autoTargetHpBefore = chosenByClick.CurrentHp;
+        frontByDefault.TakeDamage(100000f);
+        yield return null;
+        yield return null;
+        Check(battle.GetPriorityTarget(lockArcher) == null &&
+              archerLockRing != null && !archerLockRing.enabled,
+            "destroying the locked target clears the lock and hides the Archer marker");
+        yield return new WaitForSeconds(0.35f);
+        Check(battle.FindAttackTarget(lockArcher) == chosenByClick &&
+              chosenByClick.CurrentHp < autoTargetHpBefore,
+            "the Archer returns to automatic targeting after its locked target dies");
+
+        battle.SetPriorityTarget(lockArcher, chosenByClick);
+        battle.SelectHero(lockArcher);
+        battle.TryRetreatSelected();
+        yield return null;
+        yield return null;
+        Check(battle.GetPriorityTarget(lockArcher) == null &&
+              archerLockRing != null && !archerLockRing.enabled,
+            "retreating the Archer clears its lock and hides the marker");
+        yield return ResetArena();
+
+        // Mage uses the same manual lock, but its splash still follows the
+        // locked enemy instead of jumping to the densest cluster.
+        Time.timeScale = 4f;
+        Vector3 lockMagePoint = SafeWaypoint(26);
+        HeroUnit lockMage = MakeHero(HeroKind.Mage, lockMagePoint);
+        Enemy lockM1 = MakeEnemy(EnemyKind.OgreChieftain, lockMagePoint + new Vector3(1.0f, 0f, 0.0f));
+        Enemy lockM2 = MakeEnemy(EnemyKind.OgreChieftain, lockMagePoint + new Vector3(1.7f, 0f, 0.0f));
+        Enemy lockM3 = MakeEnemy(EnemyKind.OgreChieftain, lockMagePoint + new Vector3(2.4f, 0f, 0.0f));
+        Enemy lockAlone = MakeEnemy(EnemyKind.OgreChieftain, lockMagePoint + new Vector3(0.0f, 0f, 4.0f));
+        FreezeCombatant(lockM1);
+        FreezeCombatant(lockM2);
+        FreezeCombatant(lockM3);
+        FreezeCombatant(lockAlone);
+        battle.SelectHero(lockMage);
+        Vector3 mageLockScreen = Camera.main.WorldToScreenPoint(lockAlone.AimPoint);
+        bool mageClick = mageLockScreen.z > 0f && battle.ProcessWorldClick(mageLockScreen);
+        Check(mageClick && battle.GetPriorityTarget(lockMage) == lockAlone &&
+              battle.FindAttackTarget(lockMage) == lockAlone,
+            "clicking an enemy while a Mage is selected makes it the priority target over the densest cluster");
+        yield return new WaitForSeconds(0.3f);
+        Check(lockAlone.CurrentHp < ogre.maxHp &&
+              Approx(lockM1.CurrentHp, ogre.maxHp, 0.1f) &&
+              Approx(lockM2.CurrentHp, ogre.maxHp, 0.1f) &&
+              Approx(lockM3.CurrentHp, ogre.maxHp, 0.1f),
+            "the Mage spell centers on its locked target and leaves the denser cluster unhit");
+        LineRenderer mageLockRing = battle.GetPriorityTargetRing(HeroKind.Mage);
+        Check(mageLockRing != null && mageLockRing.enabled &&
+              HeroBattleManager.FlatDistance(mageLockRing.bounds.center, lockAlone.transform.position) < 0.3f,
+            "the Mage target lock shows its own ground ring on the chosen enemy");
+
+        lockAlone.transform.position = lockMagePoint + new Vector3(9f, 0f, 0f);
+        // The lock entered range before it was moved, so this is C: it should
+        // clear immediately. Wait long enough for one automatic cluster shot.
+        yield return new WaitForSeconds(2.5f);
+        Check(battle.GetPriorityTarget(lockMage) == null &&
+              mageLockRing != null && !mageLockRing.enabled,
+            "moving the locked target outside range releases the Mage lock and marker");
+        Check(lockM1.CurrentHp < ogre.maxHp - 0.1f ||
+              lockM2.CurrentHp < ogre.maxHp - 0.1f ||
+              lockM3.CurrentHp < ogre.maxHp - 0.1f,
+            "the Mage goes back to firing at the densest cluster after its lock clears");
+        Check(!archerLockRing.enabled,
+            "the Mage's lock does not reuse or light up the Archer's marker");
+        yield return ResetArena();
+
+        // A real moving target on the authored route: B (outside, approaching)
+        // keeps the lock and the Archer waits; A attacks; C exits and auto-clears.
+        Time.timeScale = 4f;
+        Vector3 routeLockPoint = SafeWaypoint(24);
+        HeroUnit routeLockArcher = MakeHero(HeroKind.Archer, routeLockPoint);
+        Transform[] routePoints = Waypoints.positions;
+        float routeRange = routeLockArcher.CurrentRange;
+        int enterIndex = -1;
+        for (int i = 1; i < routePoints.Length; i++)
+        {
+            if (HeroBattleManager.FlatDistance(routePoints[i].position, routeLockPoint) <= routeRange - 0.5f)
+            {
+                enterIndex = i;
+                break;
+            }
+        }
+
+        int startIndex = enterIndex > 0 ? enterIndex - 1 : -1;
+        while (startIndex > 0 &&
+               HeroBattleManager.FlatDistance(routePoints[startIndex].position, routeLockPoint) <= routeRange + 0.5f)
+            startIndex--;
+
+        Check(startIndex >= 0 &&
+              HeroBattleManager.FlatDistance(routePoints[startIndex].position, routeLockPoint) > routeRange + 0.1f,
+            "the route test finds a B-segment start outside the Archer's range");
+        Enemy approaching = MakeEnemy(EnemyKind.OgreChieftain, routePoints[Mathf.Max(0, startIndex)].position);
+        yield return null;
+        SetPrivate(approaching, "index", startIndex + 1);
+        approaching.transform.position = routePoints[Mathf.Max(0, startIndex)].position;
+        FreezeCombatant(approaching);
+        approaching.SetSpeed(3f);
+
+        bool bLockAccepted = battle.SetPriorityTarget(routeLockArcher, approaching);
+        bool bWaiting = battle.GetPriorityTarget(routeLockArcher) == approaching &&
+                        battle.FindAttackTarget(routeLockArcher) == null;
+        Check(bLockAccepted && bWaiting,
+            "an advancing target in B can be locked and the Archer waits for it without picking another enemy");
+        yield return null;
+        LineRenderer routeLockRing = battle.GetPriorityTargetRing(HeroKind.Archer);
+        Check(routeLockRing != null && routeLockRing.enabled &&
+              HeroBattleManager.FlatDistance(routeLockRing.bounds.center, approaching.transform.position) < 0.3f,
+            "the Approach (B) lock keeps its ground marker on the moving enemy");
+
+        float routeDeadline = Time.time + 10f;
+        bool enteredA = false;
+        while (Time.time < routeDeadline)
+        {
+            if (battle.GetPriorityTarget(routeLockArcher) != approaching) break;
+            if (HeroBattleManager.FlatDistance(routeLockArcher.transform.position, approaching.transform.position) <= routeRange - 0.05f)
+            {
+                enteredA = true;
+                break;
+            }
+            yield return null;
+        }
+
+        Check(enteredA && battle.GetPriorityTarget(routeLockArcher) == approaching &&
+              battle.FindAttackTarget(routeLockArcher) == approaching,
+            "the B lock is kept when the target reaches A and becomes the Archer's attack target");
+
+        float routeHpBefore = approaching.CurrentHp;
+        routeDeadline = Time.time + 3f;
+        while (Time.time < routeDeadline && approaching.CurrentHp >= routeHpBefore - 0.1f)
+            yield return null;
+        Check(approaching.CurrentHp < routeHpBefore - 0.1f,
+            "the Archer fires at its locked target while it crosses A (inside range)");
+
+        routeDeadline = Time.time + 12f;
+        bool exitedToC = false;
+        while (Time.time < routeDeadline)
+        {
+            if (HeroBattleManager.FlatDistance(routeLockArcher.transform.position, approaching.transform.position) > routeRange + 0.15f)
+            {
+                exitedToC = true;
+                break;
+            }
+            yield return null;
+        }
+        yield return null;
+        Check(exitedToC && battle.GetPriorityTarget(routeLockArcher) == null &&
+              routeLockRing != null && !routeLockRing.enabled,
+            "when the target leaves A into C the automatic lock releases and its marker hides");
+        yield return ResetArena();
+
+        // ---------------------------------------------------------------
         // Facing: fresh deployments look toward the enemy spawn, track the
         // selected target while fighting, and settle back toward the spawn
         // once there is nothing to attack or heal.
@@ -462,7 +696,137 @@ public class HeroCombatVerifyRunner : MonoBehaviour
             "Cleric turns back toward the enemy spawn after no ally needs healing");
         yield return ResetArena();
 
+        yield return VerifyEnemyRoles();
+
         Time.timeScale = 1f;
+    }
+
+    private IEnumerator VerifyEnemyRoles()
+    {
+        Time.timeScale = 1f;
+        Vector3 safePoint = battle.SpawnPoint + new Vector3(30f, 0f, 30f);
+
+        // ---------------------------------------------------------------
+        // Damage types: physical is the default; squires resist physical
+        // but take extra magic damage. The Orc resists physical and is
+        // vulnerable to magic, proving the two profiles are independent.
+        // ---------------------------------------------------------------
+        yield return ResetArena();
+        Enemy squireDummy = MakeEnemy(EnemyKind.FallenKnightSquire, safePoint);
+        SetPrivate(squireDummy, "attackDamage", 0f);
+        float hpBefore = squireDummy.CurrentHp;
+        squireDummy.TakeDamage(100f);
+        Check(Approx(hpBefore - squireDummy.CurrentHp, 55f, 0.05f),
+            "default physical damage is reduced by 45% on FallenKnightSquire (100 -> 55)");
+        hpBefore = squireDummy.CurrentHp;
+        squireDummy.TakeDamage(100f, DamageType.Magical);
+        Check(Approx(hpBefore - squireDummy.CurrentHp, 120f, 0.05f),
+            "magic bypasses physical resistance and gets a 20% amplification (100 -> 120)");
+        yield return ResetArena();
+
+        Enemy orcDummy = MakeEnemy(EnemyKind.OrcAxe, safePoint);
+        SetPrivate(orcDummy, "attackDamage", 0f);
+        hpBefore = orcDummy.CurrentHp;
+        orcDummy.TakeDamage(20f, DamageType.Physical);
+        Check(Approx(hpBefore - orcDummy.CurrentHp, 18f, 0.05f),
+            "OrcAxe's physical resistance reduces 20 physical damage to 18");
+        hpBefore = orcDummy.CurrentHp;
+        orcDummy.TakeDamage(20f, DamageType.Magical);
+        Check(Approx(hpBefore - orcDummy.CurrentHp, 22f, 0.05f),
+            "OrcAxe's magic vulnerability raises 20 magic damage to 22");
+        yield return ResetArena();
+
+        // ---------------------------------------------------------------
+        // Shaman support: heals a wounded nearby ally, does not heal
+        // itself, and never attacks a hero even when one stands in the
+        // range that would have been its old spell range.
+        // ---------------------------------------------------------------
+        Vector3 camp = SafeWaypoint(6);
+        Enemy shamanLive = MakeEnemy(EnemyKind.OrcShaman, camp);
+        Enemy woundedAlly = MakeEnemy(EnemyKind.GoblinInfantry, camp + new Vector3(1.0f, 0f, 0f));
+        // Put the hero on the opposite side of the shaman from the wounded ally,
+        // outside the ShieldGuard's 3.0 attack range (and distance 4.5 from the
+        // goblin), so the support pulse is observed without interference.
+        HeroUnit bystander = MakeHero(HeroKind.ShieldGuard, camp + new Vector3(-3.5f, 0f, 0f));
+        SetPrivate(woundedAlly, "attackDamage", 0f);
+        float bystanderStart = bystander.CurrentHp;
+        shamanLive.TakeDamage(20f, DamageType.Physical);
+        float shamanWoundedHp = shamanLive.CurrentHp;
+        woundedAlly.TakeDamage(30f, DamageType.Physical);
+        float allyWoundedHp = woundedAlly.CurrentHp;
+        float allyMaxHp = woundedAlly.MaxHp;
+        Check(allyWoundedHp < allyMaxHp - 20f, "the goblin ally is genuinely wounded before the support pulse");
+        yield return new WaitForSeconds(2.8f);
+        Check(woundedAlly.CurrentHp > allyWoundedHp + 1f &&
+              Approx(woundedAlly.CurrentHp, Mathf.Min(allyMaxHp, allyWoundedHp + 50f), 0.1f),
+            "OrcShaman heals a nearby wounded ally for 50 HP");
+        Check(Approx(shamanLive.CurrentHp, shamanWoundedHp, 0.05f),
+            "OrcShaman does not heal itself");
+        Check(Approx(bystander.CurrentHp, bystanderStart, 0.05f),
+            "OrcShaman does not attack the hero in its former spell range");
+        yield return ResetArena();
+
+        // ---------------------------------------------------------------
+        // Ogre boss: calm above 50%, one 1.5s/4.5-range stun plus four
+        // summoned infantry when crossing the threshold, freeze for the
+        // duration, and no retrigger or lethal-spike trigger.
+        // ---------------------------------------------------------------
+        Vector3 bossPoint = SafeWaypoint(16);
+        Enemy boss = MakeEnemy(EnemyKind.OgreChieftain, bossPoint, true);
+        HeroUnit nearShield = MakeHero(HeroKind.ShieldGuard, bossPoint + new Vector3(1.2f, 0f, 0f));
+        HeroUnit nearWarrior = MakeHero(HeroKind.Warrior, bossPoint + new Vector3(-1.2f, 0f, 0f));
+        HeroUnit farCleric = MakeHero(HeroKind.Cleric, bossPoint + new Vector3(5.2f, 0f, 0f));
+        HashSet<Enemy> beforeBoss = new HashSet<Enemy>(Enemy.All);
+        float physicalMultiplier = boss.GetIncomingDamageMultiplier(DamageType.Physical);
+        float rawTo55 = (boss.CurrentHp - boss.MaxHp * 0.55f) / physicalMultiplier;
+        boss.TakeDamage(rawTo55, DamageType.Physical);
+        Check(!boss.BossPhaseTriggered && boss.CurrentHp > boss.MaxHp * 0.5f,
+            "the Ogre boss does not trigger above 50% health");
+        float rawTo49 = (boss.CurrentHp - boss.MaxHp * 0.49f) / physicalMultiplier;
+        boss.TakeDamage(rawTo49, DamageType.Physical);
+        Check(boss.BossPhaseTriggered && boss.CurrentHp < boss.MaxHp * 0.5f,
+            "the Ogre boss triggers its one-time phase when health crosses 50%");
+        Check(nearShield.IsStunned && nearWarrior.IsStunned && !farCleric.IsStunned,
+            "the Ogre boss stuns living heroes within 4.5 and leaves the hero at 5.2 unstunned");
+
+        int spawned = 0;
+        bool allGoblinInfantry = true;
+        bool allNearBoss = true;
+        foreach (Enemy e in Enemy.All)
+        {
+            if (e == null || beforeBoss.Contains(e)) continue;
+            spawned++;
+            if (e.DisplayName != "哥布林步兵") allGoblinInfantry = false;
+            if (HeroBattleManager.FlatDistance(e.transform.position, bossPoint) > 2.1f) allNearBoss = false;
+        }
+        Check(spawned == 4 && allGoblinInfantry && allNearBoss,
+            "the Ogre boss summons exactly four Goblin Infantry beside itself, got " + spawned);
+
+        ScreenCapture.CaptureScreenshot(Path.Combine(HeroCombatVerify.Dir, "boss-stun-summon.png"));
+        float bossHpAfterTrigger = boss.CurrentHp;
+        yield return new WaitForSeconds(0.25f);
+        Check(nearShield.IsStunned && nearWarrior.IsStunned &&
+              Approx(boss.CurrentHp, bossHpAfterTrigger, 0.05f),
+            "stunned heroes stop attacking the boss during the stun");
+        yield return new WaitForSeconds(1.15f);
+        Check(nearShield.IsStunned && nearWarrior.IsStunned,
+            "the Ogre boss stun still holds just before 1.5 seconds");
+        yield return new WaitForSeconds(0.25f);
+        Check(!nearShield.IsStunned && !nearWarrior.IsStunned,
+            "the Ogre boss stun ends after 1.5 seconds");
+
+        int countAfterTrigger = Enemy.All.Count;
+        boss.TakeDamage(100f, DamageType.Physical);
+        Check(boss.BossPhaseTriggered && Enemy.All.Count == countAfterTrigger,
+            "the Ogre boss phase does not trigger a second time");
+        yield return ResetArena();
+
+        Enemy lethalBoss = MakeEnemy(EnemyKind.OgreChieftain, safePoint, true);
+        int beforeLethal = Enemy.All.Count;
+        lethalBoss.TakeDamage(99999f, DamageType.Magical);
+        Check(!lethalBoss.BossPhaseTriggered && Enemy.All.Count == beforeLethal - 1,
+            "lethal damage skips the 50% phase and summons nothing");
+        yield return ResetArena();
     }
 
     // -----------------------------------------------------------------
@@ -480,7 +844,7 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         return unit;
     }
 
-    private Enemy MakeEnemy(EnemyKind kind, Vector3 position)
+    private Enemy MakeEnemy(EnemyKind kind, Vector3 position, bool enableBoss = false)
     {
         EnemyDefinition def = battle.Content.GetEnemy(kind);
         GameObject go = Instantiate(def.prefab, position, Quaternion.identity);
@@ -488,6 +852,10 @@ public class HeroCombatVerifyRunner : MonoBehaviour
         if (enemy == null) enemy = go.AddComponent<Enemy>();
         enemy.Configure(def, battle.Difficulty);
         enemy.SetSpeed(0f);
+        // Most legacy skill tests use the Ogre as a high-HP dummy. Disable its
+        // boss trigger there; the dedicated boss section opts in explicitly.
+        if (kind == EnemyKind.OgreChieftain && !enableBoss)
+            SetPrivate(enemy, "boss", false);
         return enemy;
     }
 

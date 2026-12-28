@@ -137,7 +137,7 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
             "live heroes regenerate 2% of max HP per preparation second");
         Check(Mathf.Approximately(content.salaryInterval, 20f) && content.salaryAmount == 20,
             "salary pays 20 coins every 20 seconds");
-        Check(content.startingMoney == 350, "the run starts with 350 coins");
+        Check(content.startingMoney == 280, "the run starts with 280 coins");
 
         HashSet<EnemyKind> kinds = new HashSet<EnemyKind>();
         int total = 0;
@@ -165,29 +165,36 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         DifficultyDefinition easy = content.GetDifficulty(DifficultyTier.Easy);
         DifficultyDefinition normal = content.GetDifficulty(DifficultyTier.Normal);
         DifficultyDefinition hard = content.GetDifficulty(DifficultyTier.Hard);
-        Check(easy != null && normal != null && hard != null, "all three difficulty definitions exist");
-        if (easy == null || normal == null || hard == null) return;
+        DifficultyDefinition endless = content.GetDifficulty(DifficultyTier.Endless);
+        Check(easy != null && normal != null && hard != null && endless != null,
+            "all four difficulty definitions exist, including Endless");
+        if (easy == null || normal == null || hard == null || endless == null) return;
         Check(Mathf.Approximately(easy.enemyHealthMultiplier, 0.8f) &&
               Mathf.Approximately(easy.enemyAttackMultiplier, 0.8f) && easy.leakLimit == 5,
             "Easy: HP x0.80, attack x0.80, leak limit 5");
         Check(Mathf.Approximately(normal.enemyHealthMultiplier, 1f) &&
-              Mathf.Approximately(normal.enemyAttackMultiplier, 1f) && normal.leakLimit == 3,
-            "Normal: HP x1.00, attack x1.00, leak limit 3");
-        Check(Mathf.Approximately(hard.enemyHealthMultiplier, 1.35f) &&
-              Mathf.Approximately(hard.enemyAttackMultiplier, 1.2f) && hard.leakLimit == 1,
-            "Hard: HP x1.35, attack x1.20, leak limit 1");
+              Mathf.Approximately(normal.enemyAttackMultiplier, 1.7f) && normal.leakLimit == 3,
+            "Normal: HP x1.00, attack x1.70, leak limit 3");
+        Check(Mathf.Approximately(hard.enemyHealthMultiplier, 1.55f) &&
+              Mathf.Approximately(hard.enemyAttackMultiplier, 1.7f) && hard.leakLimit == 1,
+            "Hard: HP x1.55, attack x1.70, leak limit 1");
+        Check(endless.endless && endless.leakLimit == 0 &&
+              Mathf.Approximately(endless.enemyHealthMultiplier, 1.55f) &&
+              Mathf.Approximately(endless.enemyAttackMultiplier, 1.7f),
+            "Endless: one leak ends the run, starting from Hard scaling");
         Check(easy.enemyHealthMultiplier < normal.enemyHealthMultiplier &&
               normal.enemyHealthMultiplier < hard.enemyHealthMultiplier &&
               easy.enemyAttackMultiplier < normal.enemyAttackMultiplier &&
-              normal.enemyAttackMultiplier < hard.enemyAttackMultiplier &&
+              normal.enemyAttackMultiplier <= hard.enemyAttackMultiplier &&
               easy.leakLimit > normal.leakLimit && normal.leakLimit > hard.leakLimit,
-            "both enemy difficulty and leak allowance become stricter from Easy to Hard");
+            "enemy scaling and leak allowance become stricter from Easy to Hard (attack is non-decreasing)");
 
         CampaignProgress.Snapshot fresh = CampaignProgress.Capture();
         Check(fresh.clearedLevels == 0, "the test starts from a fresh campaign record");
         Check(CampaignProgress.IsUnlocked(DifficultyTier.Easy) &&
               !CampaignProgress.IsUnlocked(DifficultyTier.Normal) &&
-              !CampaignProgress.IsUnlocked(DifficultyTier.Hard),
+              !CampaignProgress.IsUnlocked(DifficultyTier.Hard) &&
+              !CampaignProgress.IsUnlocked(DifficultyTier.Endless),
             "a fresh save unlocks Easy only");
         Check(CampaignProgress.SelectedDifficulty == DifficultyTier.Easy,
             "a fresh save defaults to Easy");
@@ -205,9 +212,9 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         if (battle == null || game == null) yield break;
         Check(battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Easy,
             "a fresh scene starts on Easy");
-        Check(game.IsPlaying && battle.Money == 350 && battle.Leaked == 0 && battle.Kills == 0 &&
+        Check(game.IsPlaying && battle.Money == 280 && battle.Leaked == 0 && battle.Kills == 0 &&
               battle.WavesCleared == 0 && battle.CurrentWave == 1,
-            "the run opens at 350 coins, zero leaks/kills, wave 1 not yet cleared");
+            "the run opens at 280 coins, zero leaks/kills, wave 1 not yet cleared");
         Check(battle.Phase == BattlePhase.Preparing &&
               battle.PhaseTimeRemaining > 20f && battle.PhaseTimeRemaining <= 25.01f,
             "the opening phase is the authored 25-second preparation, remaining=" +
@@ -221,8 +228,8 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         battle.OnHeroCardClicked(HeroKind.ShieldGuard);
         Check(battle.ArmedKind == HeroKind.ShieldGuard, "tapping the Shield card arms the hero for placement");
         bool deployed = battle.TryDeploy(HeroKind.ShieldGuard, grass);
-        Check(deployed && grass.heroUnit != null && battle.Money == 230,
-            "placing Shield on grass costs 120 and leaves 230 coins");
+        Check(deployed && grass.heroUnit != null && battle.Money == 160,
+            "placing Shield on grass costs 120 and leaves 160 coins");
         HeroUnit shield = grass.heroUnit;
         if (shield == null) yield break;
 
@@ -242,10 +249,10 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
             "the run is still preparing while the heal check runs");
 
         // Advance (at 10x) to the first salary payment. One payment at t=20s is
-        // +20 coins on top of the 230 left after buying Shield.
+        // +20 coins on top of the 160 left after buying Shield.
         yield return new WaitForSeconds(18.5f);
         Time.timeScale = 1f;
-        Check(battle.Money == 250 && battle.TotalIncome == 20,
+        Check(battle.Money == 180 && battle.TotalIncome == 20,
             "the first 20-second salary adds 20 coins (Money=" + battle.Money +
             ", TotalIncome=" + battle.TotalIncome + ")");
         Check(battle.Phase == BattlePhase.Preparing,
@@ -276,7 +283,7 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         HeroBattleManager battle = HeroBattleManager.Instance;
         Check(battle != null && battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Normal,
             "retry/reload starts a fresh run on the selected Normal difficulty");
-        Check(battle != null && battle.Money == 350 && battle.WavesCleared == 0 && battle.Leaked == 0 &&
+        Check(battle != null && battle.Money == 280 && battle.WavesCleared == 0 && battle.Leaked == 0 &&
               battle.Phase == BattlePhase.Preparing && battle.PhaseTimeRemaining > 20f,
             "the Normal run resets money, wave and leak counters back to the opening state");
         if (battle == null) yield break;
@@ -296,12 +303,14 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         Check(battle != null && battle.Difficulty != null && battle.Difficulty.tier == DifficultyTier.Hard,
             "retry/reload starts a fresh run on Hard");
         if (battle == null) yield break;
-        Check(battle.LeakLimit == 1 && battle.Difficulty.enemyAttackMultiplier > 1.1f &&
-              battle.Difficulty.enemyHealthMultiplier > 1.3f,
+        Check(battle.LeakLimit == 1 && battle.Difficulty.enemyAttackMultiplier > 1.5f &&
+              battle.Difficulty.enemyHealthMultiplier > 1.4f,
             "the Hard run uses the stricter scaled enemies and only one allowed leak");
 
         yield return AutoClearBattle(DifficultyTier.Hard, 1, 0);
         Check(CampaignProgress.ClearedLevels == 3, "clearing Hard completes the three-tier campaign record");
+        Check(CampaignProgress.IsUnlocked(DifficultyTier.Endless),
+            "clearing Hard unlocks Endless");
         Check(CampaignProgress.SelectedDifficulty == DifficultyTier.Hard,
             "Hard remains selected after its victory");
     }
@@ -361,7 +370,7 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
               (battle.TotalIncome - TotalBounty) % 20 == 0,
             label + ": income is 1294 kill bounty plus whole 20-coin salary payments, got " +
             battle.TotalIncome);
-        Check(battle.Money == 350 - spent + battle.TotalIncome,
+        Check(battle.Money == 280 - spent + battle.TotalIncome,
             label + ": final coins equal starting coins minus purchases plus all income (money=" +
             battle.Money + ", income=" + battle.TotalIncome + ", spent=" + spent + ")");
 
@@ -491,6 +500,13 @@ public class HeroCampaignVerifyRunner : MonoBehaviour
         yield return null;
         yield return null;
         yield return new WaitForSecondsRealtime(0.08f);
+        HeroBattleManager battle = HeroBattleManager.Instance;
+        if (battle != null && battle.Content != null)
+        {
+            // This suite isolates difficulty and campaign flow. Army orders have their
+            // own dedicated coverage, so leave the draft out of these deterministic clears.
+            battle.Content.armyOrderEveryWaves = 0;
+        }
     }
 
     private static void KillAllLivingEnemies()

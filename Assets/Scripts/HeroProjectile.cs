@@ -19,12 +19,14 @@ public class HeroProjectile : MonoBehaviour
     private float damage;
     private float speed;
     private float radius;
+    private DamageType damageType;
     private Vector3 lastTargetPoint;
     private bool hasTargetPoint;
     private Material material;
 
     public static HeroProjectile Launch(HeroBattleManager manager, Vector3 from, Enemy target, float damage,
-        float speed, HeroProjectileStyle style, Color color, float splashRadius)
+        float speed, HeroProjectileStyle style, Color color, float splashRadius,
+        DamageType damageType = DamageType.Physical)
     {
         if (manager == null) return null;
 
@@ -39,6 +41,7 @@ public class HeroProjectile : MonoBehaviour
         projectile.damage = Mathf.Max(0f, damage);
         projectile.speed = Mathf.Max(0.1f, speed);
         projectile.radius = splashRadius;
+        projectile.damageType = damageType;
         projectile.hasTargetPoint = target != null;
         if (target != null)
             projectile.lastTargetPoint = style == HeroProjectileStyle.ArcherArrow
@@ -131,11 +134,11 @@ public class HeroProjectile : MonoBehaviour
         if (style == HeroProjectileStyle.ArcherArrow)
         {
             if (target != null && target.IsAlive)
-                target.TakeDamage(damage);
+                target.TakeDamage(damage, damageType);
         }
         else
         {
-            manager.DealAreaDamage(lastTargetPoint, Mathf.Max(0.1f, radius), damage);
+            manager.DealAreaDamage(lastTargetPoint, Mathf.Max(0.1f, radius), damage, damageType);
         }
     }
 

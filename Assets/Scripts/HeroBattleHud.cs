@@ -5,7 +5,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Runtime-built battle HUD for the hero-defense rules. The visual language is the same
-/// flat green/grey style as the main menu, but every element is driven by HeroBattleManager.
+/// issue #5 flat medieval garrison style as the main menu: forest panels, parchment ink,
+/// copper trim and heraldic emblems (pouch = funds, skull banner = leaks, horn = waves,
+/// battle flag = early start). Every element is driven by HeroBattleManager.
 /// Keep this component as the single presentation layer for the new battle flow.
 /// </summary>
 public class HeroBattleHud : MonoBehaviour
@@ -111,6 +113,7 @@ public class HeroBattleHud : MonoBehaviour
     private Text resultReward;
     private Text resultMeta;
     private Image resultAccent;
+    private Image resultIcon;
     private FlatButtonView resultRetryButton;
     private FlatButtonView resultBackButton;
     private bool resultConfigured;
@@ -210,15 +213,16 @@ public class HeroBattleHud : MonoBehaviour
         float canvasWidth = top.rect.width;
         if (canvasWidth <= 1f) return;
 
-        // Keep the centred wave panel between the left resource group (ending at 476)
+        // Keep the centred wave panel between the left resource group (ending at 488)
         // and the right action group (occupying the rightmost 564 units). Its midpoint
-        // sits 44 units left of the screen centre to leave an even gap on both sides.
-        float width = Mathf.Clamp(canvasWidth - 1072f, 360f, 840f);
+        // sits 40 units left of the screen centre to leave an even gap on both sides.
+        float width = Mathf.Clamp(canvasWidth - 1080f, 360f, 840f);
         Vector2 size = wavePillRect.sizeDelta;
         if (Mathf.Abs(size.x - width) > 0.5f)
             wavePillRect.sizeDelta = new Vector2(width, size.y);
 
-        waveText.rectTransform.sizeDelta = new Vector2(Mathf.Max(240f, width - 24f), 60f);
+        waveText.rectTransform.sizeDelta = new Vector2(Mathf.Max(220f, width - 88f), 60f);
+        waveText.rectTransform.anchoredPosition = new Vector2(28f, 0f);
         int fontSize = width >= 760f ? 30 : width >= 680f ? 29 : width >= 600f ? 28 : width >= 520f ? 26 : 24;
         if (waveText.fontSize != fontSize)
             waveText.fontSize = fontSize;
@@ -264,13 +268,20 @@ public class HeroBattleHud : MonoBehaviour
         wavePill.anchorMin = new Vector2(0.5f, 1f);
         wavePill.anchorMax = new Vector2(0.5f, 1f);
         wavePill.pivot = new Vector2(0.5f, 1f);
-        wavePill.anchoredPosition = new Vector2(-44f, -24f);
+        wavePill.anchoredPosition = new Vector2(-40f, -24f);
         wavePill.sizeDelta = new Vector2(840f, 68f);
         wavePillRect = wavePill;
-        Image waveBackground = FlatUi.CreateImage(wavePill, "Background", FlatUi.GreenDock, true, true);
+        Image waveBackground = FlatUi.CreateImage(wavePill, "Background", new Color(0.075f, 0.155f, 0.112f, 0.97f), true, true);
         FlatUi.StretchFull(waveBackground.rectTransform);
+        FlatUi.AddFrame(wavePill, new Color(FlatUi.BronzeLine.r, FlatUi.BronzeLine.g, FlatUi.BronzeLine.b, 0.95f), false);
+        Image waveIcon = FlatUi.CreateIcon(wavePill, "WaveIcon", "war_horn", Vector2.zero, new Vector2(48f, 48f));
+        waveIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+        waveIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        waveIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
+        waveIcon.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+        waveIcon.rectTransform.sizeDelta = new Vector2(48f, 48f);
         waveText = FlatUi.CreateText(wavePill, "WaveText", "准备迎战", 30, FlatUi.Ink,
-            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(816f, 60f));
+            TextAnchor.MiddleCenter, new Vector2(28f, 0f), new Vector2(752f, 60f));
 
         earlyStartButton = FlatUi.CreateButton(top, "EarlyStartButton", "提前开战", Vector2.zero,
             new Vector2(224f, 48f), 24, FlatButtonStyle.Primary, OnEarlyStartClicked);
@@ -278,22 +289,43 @@ public class HeroBattleHud : MonoBehaviour
         earlyRect.anchorMin = new Vector2(0.5f, 1f);
         earlyRect.anchorMax = new Vector2(0.5f, 1f);
         earlyRect.pivot = new Vector2(0.5f, 1f);
-        earlyRect.anchoredPosition = new Vector2(-44f, -104f);
+        earlyRect.anchoredPosition = new Vector2(-40f, -104f);
         earlyRect.sizeDelta = new Vector2(224f, 48f);
 
-        Image moneyPill = FlatUi.CreateSurface(top, "MoneyPill", Vector2.zero, new Vector2(248f, 68f), FlatUi.GreenDock, true);
+        Image moneyPill = FlatUi.CreateFramedSurface(top, "MoneyPill", Vector2.zero, new Vector2(248f, 68f),
+            new Color(0.070f, 0.148f, 0.106f, 0.97f), new Color(FlatUi.BronzeLine.r, FlatUi.BronzeLine.g, FlatUi.BronzeLine.b, 0.95f), false, true);
         FlatUi.PlaceTopLeft(moneyPill.rectTransform, 28f, 24f, new Vector2(248f, 68f));
-        moneyText = FlatUi.CreateText(moneyPill.transform, "MoneyText", "军饷  ¥0", 32, FlatUi.Gold,
-            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(236f, 62f));
+        Image moneyIcon = FlatUi.CreateIcon(moneyPill.transform, "MoneyIcon", "money_pouch", Vector2.zero, new Vector2(48f, 48f));
+        moneyIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+        moneyIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        moneyIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
+        moneyIcon.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+        moneyIcon.rectTransform.sizeDelta = new Vector2(48f, 48f);
+        moneyText = FlatUi.CreateText(moneyPill.transform, "MoneyText", "军饷  ¥0", 29, FlatUi.GoldBright,
+            TextAnchor.MiddleLeft, new Vector2(32f, 0f), new Vector2(172f, 56f));
 
-        Image leakPill = FlatUi.CreateSurface(top, "LeakPill", Vector2.zero, new Vector2(190f, 68f), FlatUi.GreenDock, true);
-        FlatUi.PlaceTopLeft(leakPill.rectTransform, 286f, 24f, new Vector2(190f, 68f));
-        leakText = FlatUi.CreateText(leakPill.transform, "LeakText", "漏怪  0 / 3", 27, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(180f, 62f));
+        Image leakPill = FlatUi.CreateFramedSurface(top, "LeakPill", Vector2.zero, new Vector2(202f, 68f),
+            new Color(0.070f, 0.148f, 0.106f, 0.97f), new Color(FlatUi.BronzeLine.r, FlatUi.BronzeLine.g, FlatUi.BronzeLine.b, 0.95f), false, true);
+        FlatUi.PlaceTopLeft(leakPill.rectTransform, 286f, 24f, new Vector2(202f, 68f));
+        Image leakIcon = FlatUi.CreateIcon(leakPill.transform, "LeakIcon", "skull_banner", Vector2.zero, new Vector2(46f, 46f));
+        leakIcon.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+        leakIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        leakIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
+        leakIcon.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+        leakIcon.rectTransform.sizeDelta = new Vector2(46f, 46f);
+        leakText = FlatUi.CreateText(leakPill.transform, "LeakText", "漏怪  0 / 3", 21, FlatUi.InkSoft,
+            TextAnchor.MiddleLeft, new Vector2(29f, 0f), new Vector2(140f, 56f));
 
-        RectTransform difficultyRect = FlatUi.CreateRect("Difficulty", top);
-        FlatUi.PlaceTopRight(difficultyRect, 32f, 101f, new Vector2(300f, 34f));
-        difficultyText = FlatUi.ConfigureText(difficultyRect, "难度 · 简单", 22, FlatUi.InkMuted, TextAnchor.MiddleRight);
+        Image difficultyPill = FlatUi.CreateFramedSurface(top, "DifficultyPill", Vector2.zero, new Vector2(168f, 36f),
+            new Color(0.060f, 0.130f, 0.094f, 0.90f), new Color(FlatUi.BronzeLine.r, FlatUi.BronzeLine.g, FlatUi.BronzeLine.b, 0.82f), false, false);
+        FlatUi.PlaceTopRight(difficultyPill.rectTransform, 32f, 97f, new Vector2(168f, 36f));
+        RectTransform difficultyRect = FlatUi.CreateRect("Difficulty", difficultyPill.transform);
+        FlatUi.StretchFull(difficultyRect);
+        difficultyText = FlatUi.ConfigureText(difficultyRect, "难度 · 简单", 21, FlatUi.InkSoft, TextAnchor.MiddleCenter);
+        difficultyText.color = FlatUi.InkSoft;
+        Shadow difficultyShadow = difficultyText.gameObject.AddComponent<Shadow>();
+        difficultyShadow.effectColor = new Color(0.02f, 0.04f, 0.03f, 0.9f);
+        difficultyShadow.effectDistance = new Vector2(1f, -1f);
 
         noticeRect = FlatUi.CreateRect("NoticePill", top);
         noticeRect.anchorMin = new Vector2(0.5f, 1f);
@@ -301,9 +333,10 @@ public class HeroBattleHud : MonoBehaviour
         noticeRect.pivot = new Vector2(0.5f, 1f);
         noticeRect.anchoredPosition = new Vector2(0f, -102f);
         noticeRect.sizeDelta = new Vector2(700f, 46f);
-        Image noticeBackground = FlatUi.CreateImage(noticeRect, "Background", new Color(0.035f, 0.075f, 0.052f, 0.94f), true, false);
+        Image noticeBackground = FlatUi.CreateImage(noticeRect, "Background", new Color(0.035f, 0.08f, 0.056f, 0.96f), true, false);
         FlatUi.StretchFull(noticeBackground.rectTransform);
-        noticeText = FlatUi.CreateText(noticeRect, "NoticeText", string.Empty, 23, FlatUi.Hex("F3D28A"),
+        FlatUi.AddFrame(noticeRect, new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.9f), false);
+        noticeText = FlatUi.CreateText(noticeRect, "NoticeText", string.Empty, 23, FlatUi.GoldBright,
             TextAnchor.MiddleCenter, Vector2.zero, new Vector2(664f, 40f));
         noticePill = noticeRect.gameObject;
         noticePill.SetActive(false);
@@ -433,6 +466,7 @@ public class HeroBattleHud : MonoBehaviour
 
     private void RefreshTopBar()
     {
+        bool manualPause = gameManager.IsPlaying && pauseMenu != null && pauseMenu.IsManualPaused;
         if (topSpeedButton != null)
         {
             int speed = pauseMenu != null ? pauseMenu.SpeedMultiplier : 1;
@@ -441,7 +475,10 @@ public class HeroBattleHud : MonoBehaviour
         }
 
         if (topPauseButton != null)
+        {
             topPauseButton.SetLabel(pauseMenu != null && pauseMenu.IsManualPaused ? "继续" : "暂停");
+            topPauseButton.SetStyle(manualPause ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary);
+        }
 
         bool canStartEarly = gameManager.IsPlaying && !IsBattlePaused() &&
                              battle.Phase == BattlePhase.Preparing;
@@ -469,22 +506,25 @@ public class HeroBattleHud : MonoBehaviour
         lastMoney = currentMoney;
         moneyText.text = "军饷  ¥" + currentMoney;
         moneyPulse = Mathf.Max(0f, moneyPulse - Time.unscaledDeltaTime);
-        moneyText.color = Color.Lerp(FlatUi.Gold, FlatUi.Ink, Mathf.Clamp01(moneyPulse / 0.32f));
+        moneyText.color = Color.Lerp(FlatUi.GoldBright, FlatUi.Ink, Mathf.Clamp01(moneyPulse / 0.32f));
 
-        leakText.text = battle.LeakLimit <= 0
+        bool oneLeakDefeat = battle.LeakLimit <= 0;
+        leakText.text = oneLeakDefeat
             ? "漏怪  " + battle.Leaked + " · 一漏即败"
             : "漏怪  " + battle.Leaked + " / " + battle.LeakLimit;
-        bool leakDanger = battle.LeakLimit <= 0
+        int leakFontSize = oneLeakDefeat ? 16 : 21;
+        if (leakText.fontSize != leakFontSize)
+            leakText.fontSize = leakFontSize;
+        bool leakDanger = oneLeakDefeat
             ? battle.Leaked > 0
             : battle.Leaked >= battle.LeakLimit;
         leakText.color = leakDanger
-            ? FlatUi.Hex("F0A59B")
+            ? FlatUi.DangerSoft
             : FlatUi.InkSoft;
         if (battle.Difficulty != null)
             difficultyText.text = "难度 · " + battle.Difficulty.displayName;
 
-        bool manualPause = gameManager.IsPlaying && pauseMenu != null && pauseMenu.IsManualPaused;
-        waveText.color = manualPause ? FlatUi.Gold : FlatUi.Ink;
+        waveText.color = manualPause ? FlatUi.GoldBright : FlatUi.Ink;
         if (manualPause)
         {
             waveText.text = "已暂停 · 视角可自由移动";
@@ -499,7 +539,7 @@ public class HeroBattleHud : MonoBehaviour
         else if (battle.IsArmyOrderChoiceOpen)
         {
             waveText.text = "军令待选 · 选择后继续";
-            waveText.color = FlatUi.Gold;
+            waveText.color = FlatUi.GoldBright;
         }
         else if (battle.Phase == BattlePhase.Preparing)
         {
@@ -531,8 +571,9 @@ public class HeroBattleHud : MonoBehaviour
         dock.anchoredPosition = new Vector2(0f, 16f);
         dock.sizeDelta = new Vector2(1828f, 186f);
         dockRect = dock;
-        Image dockBackground = FlatUi.CreateImage(dock, "Background", FlatUi.GreenDock, true, true);
+        Image dockBackground = FlatUi.CreateImage(dock, "Background", new Color(0.063f, 0.137f, 0.098f, 0.975f), true, true);
         FlatUi.StretchFull(dockBackground.rectTransform);
+        FlatUi.AddFrame(dock, new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.78f), true);
 
         if (battle.Content != null)
         {
@@ -544,7 +585,7 @@ public class HeroBattleHud : MonoBehaviour
             }
         }
 
-        Image separator = FlatUi.CreateImage(dock, "Separator", new Color(1f, 1f, 1f, 0.09f), false, false);
+        Image separator = FlatUi.CreateImage(dock, "Separator", new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.28f), false, false);
         FlatUi.PlaceCenter(separator.rectTransform, new Vector2(504f, 0f), new Vector2(2f, 146f));
 
         infoTitle = FlatUi.CreateText(dock, "InfoTitle", "选择英雄", 28, FlatUi.Ink,
@@ -565,11 +606,13 @@ public class HeroBattleHud : MonoBehaviour
         placementRoot.sizeDelta = new Vector2(148f, 64f);
         Image background = FlatUi.CreateImage(placementRoot, "Background", FlatUi.GreenDock, true, true);
         FlatUi.StretchFull(background.rectTransform);
+        background.color = new Color(0.063f, 0.137f, 0.098f, 0.97f);
+        FlatUi.AddFrame(placementRoot, new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.85f), false);
 
         cancelPlacementButton = CreateConfirmButton(placementRoot, "CancelPlacementButton", "×",
-            FlatUi.Hex("8E4E45"), new Vector2(-34f, 0f), OnCancelPlacement);
+            FlatUi.Hex("8F493D"), new Vector2(-34f, 0f), OnCancelPlacement);
         confirmPlacementButton = CreateConfirmButton(placementRoot, "ConfirmPlacementButton", "✓",
-            FlatUi.Hex("4F7C5B"), new Vector2(34f, 0f), OnConfirmPlacement);
+            FlatUi.Hex("3F7454"), new Vector2(34f, 0f), OnConfirmPlacement);
         placementRoot.gameObject.SetActive(false);
     }
 
@@ -641,6 +684,13 @@ public class HeroBattleHud : MonoBehaviour
     private void AddCard(Transform dock, int index, Vector2 position, HeroDefinition def)
     {
         Image background = FlatUi.CreateImage(dock, "HeroCard_" + index, Color.white, true, true);
+        if (FlatUi.StoneSecondarySprite != null)
+        {
+            background.sprite = FlatUi.StoneSecondarySprite;
+            background.type = Image.Type.Sliced;
+            background.fillCenter = true;
+            background.pixelsPerUnitMultiplier = 1f;
+        }
         FlatUi.PlaceCenter(background.rectTransform, position, new Vector2(220f, 150f));
 
         Button button = background.gameObject.AddComponent<Button>();
@@ -652,19 +702,19 @@ public class HeroBattleHud : MonoBehaviour
         button.onClick.AddListener(() => OnCardClicked(kind));
         background.gameObject.AddComponent<UiSoundTrigger>();
 
-        Image badge = FlatUi.CreateImage(background.transform, "Badge", new Color(1f, 1f, 1f, 0.08f), true, false);
-        FlatUi.PlaceCenter(badge.rectTransform, new Vector2(-75f, 20f), new Vector2(48f, 48f));
-        Text glyph = FlatUi.CreateText(badge.transform, "Glyph", def.glyph, 30, def.accent,
-            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(46f, 46f));
+        Image badge = FlatUi.CreateImage(background.transform, "Badge", new Color(0.03f, 0.075f, 0.05f, 0.9f), true, false);
+        FlatUi.PlaceCenter(badge.rectTransform, new Vector2(-72f, 22f), new Vector2(44f, 44f));
+        Text glyph = FlatUi.CreateText(badge.transform, "Glyph", def.glyph, 28, Color.Lerp(def.accent, FlatUi.Ink, 0.12f),
+            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(42f, 42f));
 
-        Text nameText = FlatUi.CreateText(background.transform, "Name", def.displayName, 27, FlatUi.Ink,
-            TextAnchor.MiddleLeft, new Vector2(18f, 34f), new Vector2(138f, 34f));
-        Text priceText = FlatUi.CreateText(background.transform, "Price", "¥" + def.cost, 25, FlatUi.Gold,
-            TextAnchor.MiddleRight, new Vector2(69f, 34f), new Vector2(62f, 32f));
-        Text roleText = FlatUi.CreateText(background.transform, "Role", def.tagline, 18, FlatUi.InkSoft,
-            TextAnchor.MiddleLeft, new Vector2(18f, 8f), new Vector2(138f, 24f));
-        Text statusText = FlatUi.CreateText(background.transform, "Status", "可部署", 19, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, new Vector2(0f, -50f), new Vector2(196f, 26f));
+        Text nameText = FlatUi.CreateText(background.transform, "Name", def.displayName, 26, FlatUi.Ink,
+            TextAnchor.MiddleLeft, new Vector2(-8f, 34f), new Vector2(72f, 34f));
+        Text priceText = FlatUi.CreateText(background.transform, "Price", "¥" + def.cost, 24, FlatUi.GoldBright,
+            TextAnchor.MiddleRight, new Vector2(61f, 34f), new Vector2(64f, 32f));
+        Text roleText = FlatUi.CreateText(background.transform, "Role", def.tagline, 17, FlatUi.InkSoft,
+            TextAnchor.MiddleLeft, new Vector2(0f, 9f), new Vector2(88f, 24f));
+        Text statusText = FlatUi.CreateText(background.transform, "Status", "可部署", 17, FlatUi.InkSoft,
+            TextAnchor.MiddleCenter, new Vector2(0f, -51f), new Vector2(200f, 26f));
 
         cards.Add(new HeroCardView
         {
@@ -706,6 +756,13 @@ public class HeroBattleHud : MonoBehaviour
 
             card.button.interactable = active && !rosterBlocked;
             card.button.colors = FlatUi.ColorsForStyle(isActive ? FlatButtonStyle.Primary : FlatButtonStyle.Secondary);
+            Sprite cardSprite = isActive
+                ? (FlatUi.ParchmentSprite ?? FlatUi.StonePrimarySprite ?? FlatUi.RoundedSprite)
+                : (FlatUi.StoneSecondarySprite ?? FlatUi.RoundedSprite);
+            card.background.sprite = cardSprite;
+            card.background.type = Image.Type.Sliced;
+            card.background.fillCenter = true;
+            card.background.pixelsPerUnitMultiplier = 1f;
             card.background.color = Color.white;
 
             Color main = isActive ? FlatUi.DarkInk : (rosterBlocked ? FlatUi.InkMuted : FlatUi.Ink);
@@ -713,21 +770,23 @@ public class HeroBattleHud : MonoBehaviour
             card.nameText.color = main;
             card.roleText.color = soft;
             card.glyph.color = isActive
-                ? FlatUi.DarkInk
+                ? Color.Lerp(card.definition.accent, FlatUi.Ink, 0.55f)
                 : (rosterBlocked ? new Color(card.definition.accent.r, card.definition.accent.g, card.definition.accent.b, 0.42f) : card.definition.accent);
-            card.badge.color = isActive ? new Color(0f, 0f, 0f, 0.1f) : new Color(1f, 1f, 1f, 0.08f);
+            card.badge.color = isActive
+                ? new Color(0.035f, 0.085f, 0.060f, 0.95f)
+                : new Color(0.030f, 0.075f, 0.050f, rosterBlocked ? 0.65f : 0.90f);
 
             if (deployed)
             {
                 card.statusText.text = isSelected ? "已选中 · 再点取消" : "已部署 · 点击选择";
                 card.statusText.color = isActive ? FlatUi.DarkInk : FlatUi.Ink;
-                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.Gold;
+                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.GoldBright;
             }
             else if (cooldown > 0.01f)
             {
                 card.statusText.text = "冷却 " + cooldown.ToString("0.0") + " 秒";
-                card.statusText.color = isActive ? FlatUi.DarkInk : FlatUi.Hex("F3D28A");
-                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.Gold;
+                card.statusText.color = isActive ? FlatUi.DarkInk : FlatUi.GoldBright;
+                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.GoldBright;
             }
             else if (rosterBlocked)
             {
@@ -738,14 +797,14 @@ public class HeroBattleHud : MonoBehaviour
             else if (!affordable)
             {
                 card.statusText.text = "军饷不足 · 差 ¥" + (card.definition.cost - battle.Money);
-                card.statusText.color = isActive ? FlatUi.Hex("7B433B") : FlatUi.Hex("F0A59B");
-                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.Hex("F0A59B");
+                card.statusText.color = isActive ? FlatUi.DangerDark : FlatUi.DangerSoft;
+                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.DangerSoft;
             }
             else
             {
                 card.statusText.text = armed ? "点击布防格部署" : "可部署 · 点击选择";
                 card.statusText.color = soft;
-                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.Gold;
+                card.priceText.color = isActive ? FlatUi.DarkInk : FlatUi.GoldBright;
             }
         }
     }
@@ -768,7 +827,7 @@ public class HeroBattleHud : MonoBehaviour
                 infoTip.text = "每场限 1 次 · 本场剩 " + battle.RockfallUsesRemaining +
                                " 次 · 3 格伤害与 1.8 秒眩晕";
             }
-            infoHint.color = FlatUi.Gold;
+            infoHint.color = FlatUi.GoldBright;
             return;
         }
 
@@ -780,7 +839,7 @@ public class HeroBattleHud : MonoBehaviour
             if (selected.IsStunned)
             {
                 infoHint.text = "眩晕中 · 还剩 " + selected.StunRemaining.ToString("0.0") + " 秒";
-                infoHint.color = FlatUi.Gold;
+                infoHint.color = FlatUi.GoldBright;
                 infoTip.text = def.specialText;
                 return;
             }
@@ -799,7 +858,7 @@ public class HeroBattleHud : MonoBehaviour
             {
                 infoTitle.text = "确认部署 · " + pendingDef.displayName;
                 infoHint.text = "位置已选好：点 ✓ 确认部署，点 × 取消。";
-                infoHint.color = FlatUi.Gold;
+                infoHint.color = FlatUi.GoldBright;
                 infoTip.text = battle.IsTowerWallRanged(pendingDef.kind, battle.PendingCube)
                     ? "高台视野生效 · 确认前不扣军饷"
                     : "确认前不扣军饷 · 再次点击其他地块可改选位置";
@@ -850,10 +909,11 @@ public class HeroBattleHud : MonoBehaviour
         upgradeRoot.pivot = new Vector2(1f, 0f);
         upgradeRoot.anchoredPosition = new Vector2(-28f, 214f);
         upgradeRoot.sizeDelta = new Vector2(436f, 300f);
-        Image background = FlatUi.CreateImage(upgradeRoot, "Background", FlatUi.GreenDock, true, true);
+        Image background = FlatUi.CreateImage(upgradeRoot, "Background", new Color(0.063f, 0.14f, 0.10f, 0.975f), true, true);
         FlatUi.StretchFull(background.rectTransform);
+        FlatUi.AddFrame(upgradeRoot, new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.84f), true);
 
-        FlatUi.CreateText(upgradeRoot, "Eyebrow", "英雄管理", 21, FlatUi.InkMuted,
+        FlatUi.CreateText(upgradeRoot, "Eyebrow", "英 雄 管 理", 20, FlatUi.Gold,
             TextAnchor.MiddleLeft, new Vector2(-125f, 118f), new Vector2(180f, 28f));
         FlatButtonView close = FlatUi.CreateButton(upgradeRoot, "Close", "关闭", Vector2.zero, new Vector2(88f, 42f), 21,
             FlatButtonStyle.Ghost, () =>
@@ -897,7 +957,7 @@ public class HeroBattleHud : MonoBehaviour
 
         upgradeName.text = def.displayName;
         upgradeMeta.text = maxed ? "已升级" : "未升级";
-        upgradeMeta.color = maxed ? FlatUi.Gold : FlatUi.InkSoft;
+        upgradeMeta.color = maxed ? FlatUi.GoldBright : FlatUi.InkSoft;
         int refund = battle.GetRefund(unit);
 
         if (maxed)
@@ -960,7 +1020,7 @@ public class HeroBattleHud : MonoBehaviour
             view.fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, view.fillWidth * frac), 6f);
             view.fill.color = unit.Definition.accent;
             view.label.text = unit.Definition.displayName + (unit.IsMaxLevel ? " · 精锐" : string.Empty);
-            view.label.color = unit.IsMaxLevel ? FlatUi.Gold : FlatUi.Ink;
+            view.label.color = unit.IsMaxLevel ? FlatUi.GoldBright : FlatUi.Ink;
         }
 
         staleHeroBars.Clear();
@@ -985,7 +1045,7 @@ public class HeroBattleHud : MonoBehaviour
         FlatUi.PlaceCenter(root, Vector2.zero, new Vector2(112f, 38f));
         Text label = FlatUi.CreateText(root, "Label", unit.Definition.displayName, 18, FlatUi.Ink,
             TextAnchor.MiddleCenter, new Vector2(0f, 10f), new Vector2(110f, 24f));
-        Image bar = FlatUi.CreateImage(root, "Bar", new Color(0.035f, 0.075f, 0.052f, 0.92f), true, false);
+        Image bar = FlatUi.CreateImage(root, "Bar", new Color(0.028f, 0.062f, 0.043f, 0.95f), true, false);
         FlatUi.PlaceCenter(bar.rectTransform, new Vector2(0f, -10f), new Vector2(84f, 10f));
         Image fill = FlatUi.CreateImage(bar.transform, "Fill", unit.Definition.accent, false, false);
         fill.rectTransform.anchorMin = new Vector2(0f, 0.5f);
@@ -1051,9 +1111,9 @@ public class HeroBattleHud : MonoBehaviour
         FlatUi.PlaceCenter(root, Vector2.zero, new Vector2(120f, 38f));
         Text label = FlatUi.CreateText(root, "Label", enemy.DisplayName, 18, FlatUi.Ink,
             TextAnchor.MiddleCenter, new Vector2(0f, 10f), new Vector2(232f, 24f));
-        Image bar = FlatUi.CreateImage(root, "Bar", new Color(0.035f, 0.075f, 0.052f, 0.92f), true, false);
+        Image bar = FlatUi.CreateImage(root, "Bar", new Color(0.028f, 0.062f, 0.043f, 0.95f), true, false);
         FlatUi.PlaceCenter(bar.rectTransform, new Vector2(0f, -10f), new Vector2(84f, 10f));
-        Image fill = FlatUi.CreateImage(bar.transform, "Fill", FlatUi.Hex("D97B6C"), false, false);
+        Image fill = FlatUi.CreateImage(bar.transform, "Fill", FlatUi.Danger, false, false);
         fill.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         fill.rectTransform.anchorMax = new Vector2(0f, 0.5f);
         fill.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -1106,34 +1166,36 @@ public class HeroBattleHud : MonoBehaviour
 
     private void BuildSettingsOverlay(RectTransform root)
     {
-        RectTransform overlay = BuildOverlayRoot(root, "SettingsOverlay", new Color(0.035f, 0.065f, 0.05f, 0.82f));
-        Image panel = FlatUi.CreateSurface(overlay, "Panel", Vector2.zero, new Vector2(1160f, 620f), FlatUi.GreenDeep);
+        RectTransform overlay = BuildOverlayRoot(root, "SettingsOverlay", new Color(0.018f, 0.036f, 0.026f, 0.88f));
+        Image panel = FlatUi.CreateFramedSurface(overlay, "Panel", Vector2.zero, new Vector2(1160f, 620f),
+            FlatUi.ForestPanel, FlatUi.Gold, true, true);
 
-        FlatUi.CreateText(panel.transform, "Title", "设置", 64, FlatUi.Ink,
-            TextAnchor.MiddleCenter, new Vector2(0f, 235f), new Vector2(700f, 80f));
-        FlatUi.CreateText(panel.transform, "Subtitle", "更改会立即生效并保存。", 25, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, new Vector2(0f, 185f), new Vector2(700f, 40f));
+        FlatUi.CreateIcon(panel.transform, "SettingsIcon", "watchtower", new Vector2(0f, 250f), new Vector2(64f, 64f));
+        FlatUi.CreateText(panel.transform, "Title", "设置", 58, FlatUi.Ink,
+            TextAnchor.MiddleCenter, new Vector2(0f, 178f), new Vector2(700f, 68f));
+        FlatUi.CreateText(panel.transform, "Subtitle", "更改会立即生效并保存。", 24, FlatUi.InkSoft,
+            TextAnchor.MiddleCenter, new Vector2(0f, 128f), new Vector2(700f, 38f));
 
-        FlatUi.CreateText(panel.transform, "VolumeTitle", "主音量", 38, FlatUi.Ink,
-            TextAnchor.MiddleLeft, new Vector2(-360f, 110f), new Vector2(360f, 56f));
-        settingsVolumeValue = FlatUi.CreateText(panel.transform, "VolumeValue", string.Empty, 32, FlatUi.InkSoft,
-            TextAnchor.MiddleRight, new Vector2(390f, 110f), new Vector2(180f, 52f));
-        settingsVolumeSlider = FlatUi.CreateSlider(panel.transform, "VolumeSlider", new Vector2(0f, 60f), new Vector2(880f, 56f),
+        FlatUi.CreateText(panel.transform, "VolumeTitle", "主音量", 36, FlatUi.Ink,
+            TextAnchor.MiddleLeft, new Vector2(-360f, 68f), new Vector2(360f, 50f));
+        settingsVolumeValue = FlatUi.CreateText(panel.transform, "VolumeValue", string.Empty, 30, FlatUi.GoldBright,
+            TextAnchor.MiddleRight, new Vector2(390f, 68f), new Vector2(180f, 48f));
+        settingsVolumeSlider = FlatUi.CreateSlider(panel.transform, "VolumeSlider", new Vector2(0f, 18f), new Vector2(880f, 56f),
             0f, 1f, GameSettings.MasterVolume, OnSettingsVolumeChanged);
 
-        FlatUi.CreateText(panel.transform, "SensitivityTitle", "视角灵敏度", 38, FlatUi.Ink,
-            TextAnchor.MiddleLeft, new Vector2(-360f, -8f), new Vector2(360f, 56f));
-        settingsSensitivityValue = FlatUi.CreateText(panel.transform, "SensitivityValue", string.Empty, 32, FlatUi.InkSoft,
-            TextAnchor.MiddleRight, new Vector2(390f, -8f), new Vector2(180f, 52f));
-        settingsSensitivitySlider = FlatUi.CreateSlider(panel.transform, "SensitivitySlider", new Vector2(0f, -58f), new Vector2(880f, 56f),
+        FlatUi.CreateText(panel.transform, "SensitivityTitle", "视角灵敏度", 36, FlatUi.Ink,
+            TextAnchor.MiddleLeft, new Vector2(-360f, -48f), new Vector2(360f, 50f));
+        settingsSensitivityValue = FlatUi.CreateText(panel.transform, "SensitivityValue", string.Empty, 30, FlatUi.GoldBright,
+            TextAnchor.MiddleRight, new Vector2(390f, -48f), new Vector2(180f, 48f));
+        settingsSensitivitySlider = FlatUi.CreateSlider(panel.transform, "SensitivitySlider", new Vector2(0f, -98f), new Vector2(880f, 56f),
             0.35f, 2f, GameSettings.CameraSensitivity, OnSettingsSensitivityChanged);
 
-        FlatUi.CreateButton(panel.transform, "Defaults", "恢复默认", new Vector2(-190f, -146f), new Vector2(260f, 64f), 29,
+        FlatUi.CreateButton(panel.transform, "Defaults", "恢复默认", new Vector2(-190f, -170f), new Vector2(260f, 64f), 29,
             FlatButtonStyle.Secondary, OnSettingsDefaults);
-        FlatUi.CreateButton(panel.transform, "Done", "完成", new Vector2(220f, -146f), new Vector2(340f, 72f), 34,
+        FlatUi.CreateButton(panel.transform, "Done", "完成", new Vector2(220f, -170f), new Vector2(340f, 72f), 34,
             FlatButtonStyle.Primary, OnSettingsDone);
-        FlatUi.CreateText(panel.transform, "Hint", "Esc 关闭设置 · 修改会自动保存", 21, FlatUi.InkMuted,
-            TextAnchor.MiddleCenter, new Vector2(0f, -231f), new Vector2(800f, 34f));
+        FlatUi.CreateText(panel.transform, "Hint", "Esc 关闭设置 · 修改会自动保存", 20, FlatUi.InkMuted,
+            TextAnchor.MiddleCenter, new Vector2(0f, -236f), new Vector2(800f, 32f));
 
         settingsOverlay = overlay.gameObject;
         RefreshSettingsControls();
@@ -1180,15 +1242,15 @@ public class HeroBattleHud : MonoBehaviour
 
     private void BuildArmyOrderOverlay(RectTransform root)
     {
-        RectTransform overlay = BuildOverlayRoot(root, "ArmyOrderOverlay", new Color(0.025f, 0.060f, 0.040f, 0.88f));
-        Image panel = FlatUi.CreateSurface(overlay, "Panel", Vector2.zero, new Vector2(1500f, 700f), FlatUi.GreenDeep);
+        RectTransform overlay = BuildOverlayRoot(root, "ArmyOrderOverlay", new Color(0.014f, 0.031f, 0.022f, 0.90f));
+        Image panel = FlatUi.CreateFramedSurface(overlay, "Panel", Vector2.zero, new Vector2(1500f, 700f),
+            FlatUi.ForestPanel, FlatUi.Gold, true, true);
 
-        Image accent = FlatUi.CreateImage(panel.transform, "Accent", FlatUi.Gold, true, false);
-        FlatUi.PlaceCenter(accent.rectTransform, new Vector2(0f, 315f), new Vector2(120f, 8f));
-        FlatUi.CreateText(panel.transform, "Title", "选择军令", 64, FlatUi.Gold,
-            TextAnchor.MiddleCenter, new Vector2(0f, 258f), new Vector2(1000f, 80f));
+        Image accent = FlatUi.CreateOrnament(panel.transform, "Accent", new Vector2(0f, 314f), 360f, 28f, FlatUi.Gold);
+        FlatUi.CreateText(panel.transform, "Title", "选择军令", 64, FlatUi.GoldBright,
+            TextAnchor.MiddleCenter, new Vector2(0f, 252f), new Vector2(1000f, 80f));
         FlatUi.CreateText(panel.transform, "Subtitle", "三选一 · 选择后立即生效，本局有效。", 26, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, new Vector2(0f, 196f), new Vector2(1000f, 38f));
+            TextAnchor.MiddleCenter, new Vector2(0f, 190f), new Vector2(1000f, 38f));
         FlatUi.CreateText(panel.transform, "Hint", "军令会越叠越强 · 选择后下一波继续", 22, FlatUi.InkMuted,
             TextAnchor.MiddleCenter, new Vector2(0f, -312f), new Vector2(1000f, 34f));
 
@@ -1196,21 +1258,20 @@ public class HeroBattleHud : MonoBehaviour
         {
             int slot = i;
             float x = -460f + i * 460f;
-            Image card = FlatUi.CreateSurface(panel.transform, "ArmyOrderCard" + i,
-                new Vector2(x, -32f), new Vector2(440f, 360f), FlatUi.GreenDock);
+            Image card = FlatUi.CreateFramedSurface(panel.transform, "ArmyOrderCard" + i,
+                new Vector2(x, -34f), new Vector2(440f, 360f), FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
             ArmyOrderCardView view = new ArmyOrderCardView();
             view.root = card.gameObject;
             view.background = card;
-            view.accent = FlatUi.CreateImage(card.transform, "Accent", FlatUi.Gold, true, false);
-            FlatUi.PlaceCenter(view.accent.rectTransform, new Vector2(0f, 174f), new Vector2(76f, 6f));
-            view.badge = FlatUi.CreateSurface(card.transform, "Badge", new Vector2(0f, 108f),
-                new Vector2(76f, 76f), FlatUi.GreenDeep);
+            view.accent = FlatUi.CreateOrnament(card.transform, "Accent", new Vector2(0f, 168f), 200f, 22f, FlatUi.Gold);
+            view.badge = FlatUi.CreateFramedSurface(card.transform, "Badge", new Vector2(0f, 106f),
+                new Vector2(84f, 84f), FlatUi.ForestSlot, FlatUi.BronzeLine, false, false);
             view.glyph = FlatUi.CreateText(view.badge.transform, "Glyph", "令", 38, FlatUi.Ink,
-                TextAnchor.MiddleCenter, Vector2.zero, new Vector2(72f, 68f));
-            view.nameText = FlatUi.CreateText(card.transform, "Name", "军令", 40, FlatUi.Ink,
-                TextAnchor.MiddleCenter, new Vector2(0f, 46f), new Vector2(400f, 48f));
-            view.description = FlatUi.CreateText(card.transform, "Description", string.Empty, 24, FlatUi.InkSoft,
-                TextAnchor.MiddleCenter, new Vector2(0f, -42f), new Vector2(376f, 118f), true);
+                TextAnchor.MiddleCenter, Vector2.zero, new Vector2(76f, 72f));
+            view.nameText = FlatUi.CreateText(card.transform, "Name", "军令", 38, FlatUi.Ink,
+                TextAnchor.MiddleCenter, new Vector2(0f, 30f), new Vector2(400f, 46f));
+            view.description = FlatUi.CreateText(card.transform, "Description", string.Empty, 23, FlatUi.InkSoft,
+                TextAnchor.MiddleCenter, new Vector2(0f, -52f), new Vector2(376f, 108f), true);
             view.button = FlatUi.CreateButton(card.transform, "ArmyOrderButton" + i, "选择此令",
                 new Vector2(0f, -132f), new Vector2(300f, 64f), 29, FlatButtonStyle.Primary,
                 () => OnArmyOrderSlotClicked(slot));
@@ -1257,7 +1318,8 @@ public class HeroBattleHud : MonoBehaviour
             if (definition == null) continue;
             Color tone = definition.accent;
             view.accent.color = tone;
-            view.badge.color = Color.Lerp(FlatUi.GreenDeep, tone, 0.35f);
+            view.badge.color = Color.Lerp(FlatUi.ForestSlot, tone, 0.20f);
+            view.glyph.color = Color.Lerp(tone, FlatUi.Ink, 0.55f);
             view.glyph.text = definition.glyph;
             view.nameText.text = definition.displayName;
             view.description.text = definition.description;
@@ -1268,28 +1330,30 @@ public class HeroBattleHud : MonoBehaviour
 
     private void BuildResultOverlay(RectTransform root)
     {
-        RectTransform overlay = BuildOverlayRoot(root, "ResultOverlay", new Color(0.035f, 0.075f, 0.052f, 0.86f));
-        Image panel = FlatUi.CreateSurface(overlay, "Panel", Vector2.zero, new Vector2(1000f, 620f), FlatUi.GreenDeep);
+        RectTransform overlay = BuildOverlayRoot(root, "ResultOverlay", new Color(0.014f, 0.031f, 0.022f, 0.88f));
+        Image panel = FlatUi.CreateFramedSurface(overlay, "Panel", Vector2.zero, new Vector2(1020f, 640f),
+            FlatUi.ForestPanel, FlatUi.Gold, true, true);
 
-        resultAccent = FlatUi.CreateImage(panel.transform, "Accent", FlatUi.Gold, true, false);
-        FlatUi.PlaceCenter(resultAccent.rectTransform, new Vector2(0f, 292f), new Vector2(120f, 8f));
+        resultAccent = FlatUi.CreateOrnament(panel.transform, "Accent", new Vector2(0f, 298f), 320f, 26f, FlatUi.Gold);
+        resultIcon = FlatUi.CreateIcon(panel.transform, "ResultIcon", "watchtower", new Vector2(0f, 236f), new Vector2(82f, 82f));
 
-        resultTitle = FlatUi.CreateText(panel.transform, "Title", "防线守住了", 84, FlatUi.Gold,
-            TextAnchor.MiddleCenter, new Vector2(0f, 190f), new Vector2(900f, 100f));
-        resultSubtitle = FlatUi.CreateText(panel.transform, "Subtitle", string.Empty, 29, FlatUi.InkSoft,
-            TextAnchor.MiddleCenter, new Vector2(0f, 108f), new Vector2(840f, 70f), true);
+        resultTitle = FlatUi.CreateText(panel.transform, "Title", "防线守住了", 78, FlatUi.GoldBright,
+            TextAnchor.MiddleCenter, new Vector2(0f, 148f), new Vector2(900f, 86f));
+        resultSubtitle = FlatUi.CreateText(panel.transform, "Subtitle", string.Empty, 28, FlatUi.InkSoft,
+            TextAnchor.MiddleCenter, new Vector2(0f, 68f), new Vector2(840f, 64f), true);
 
-        Image rewardChip = FlatUi.CreateSurface(panel.transform, "RewardChip", new Vector2(0f, 32f), new Vector2(720f, 66f), FlatUi.GreenDock, false);
-        resultReward = FlatUi.CreateText(rewardChip.transform, "RewardText", string.Empty, 28, FlatUi.Gold,
-            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(700f, 62f));
+        Image rewardChip = FlatUi.CreateFramedSurface(panel.transform, "RewardChip", new Vector2(0f, 0f), new Vector2(760f, 66f),
+            FlatUi.ForestSlot, FlatUi.BronzeLine, false, false);
+        resultReward = FlatUi.CreateText(rewardChip.transform, "RewardText", string.Empty, 28, FlatUi.GoldBright,
+            TextAnchor.MiddleCenter, Vector2.zero, new Vector2(740f, 62f));
 
-        resultRetryButton = FlatUi.CreateButton(panel.transform, "Retry", "再来一局", new Vector2(-178f, -104f), new Vector2(336f, 84f), 36,
+        resultRetryButton = FlatUi.CreateButton(panel.transform, "Retry", "再来一局", new Vector2(-178f, -110f), new Vector2(336f, 84f), 36,
             FlatButtonStyle.Primary, OnResultRetry);
-        resultBackButton = FlatUi.CreateButton(panel.transform, "Back", "回主菜单", new Vector2(178f, -104f), new Vector2(336f, 84f), 36,
+        resultBackButton = FlatUi.CreateButton(panel.transform, "Back", "回主菜单", new Vector2(178f, -110f), new Vector2(336f, 84f), 36,
             FlatButtonStyle.Secondary, OnResultBack);
 
         resultMeta = FlatUi.CreateText(panel.transform, "Meta", string.Empty, 24, FlatUi.InkMuted,
-            TextAnchor.MiddleCenter, new Vector2(0f, -212f), new Vector2(860f, 40f));
+            TextAnchor.MiddleCenter, new Vector2(0f, -214f), new Vector2(860f, 38f));
 
         resultOverlay = overlay.gameObject;
     }
@@ -1299,8 +1363,9 @@ public class HeroBattleHud : MonoBehaviour
         bool victory = gameManager.State == GameOutcome.Victory;
         if (battle.IsEndless)
         {
-            Color endlessAccent = FlatUi.Hex("F0A59B");
+            Color endlessAccent = FlatUi.Danger;
             resultAccent.color = endlessAccent;
+            ApplyResultIcon("skull_banner");
             resultTitle.text = "无尽止步";
             resultTitle.color = endlessAccent;
             resultSubtitle.text = "第 " + battle.CurrentWave + " 波防线告破 · 最高纪录 第 " +
@@ -1313,8 +1378,9 @@ public class HeroBattleHud : MonoBehaviour
             resultMeta.text = "难度 · 无尽";
             return;
         }
-        Color accent = victory ? FlatUi.Gold : FlatUi.Hex("F0A59B");
+        Color accent = victory ? FlatUi.GoldBright : FlatUi.Danger;
         resultAccent.color = accent;
+        ApplyResultIcon(victory ? "watchtower" : "skull_banner");
         resultTitle.text = victory ? "防线守住了" : "防线失守";
         resultTitle.color = accent;
         resultSubtitle.text = victory
@@ -1322,10 +1388,17 @@ public class HeroBattleHud : MonoBehaviour
             : "漏怪超过上限，王城陷落。";
         resultReward.text = "击退 " + battle.Kills + "  ·  漏怪 " + battle.Leaked + " / " + battle.LeakLimit +
                             "  ·  坚守 " + battle.WavesCleared + " / " + battle.TotalWaves + " 波";
-        resultReward.color = victory ? FlatUi.Gold : FlatUi.InkSoft;
+        resultReward.color = victory ? FlatUi.GoldBright : FlatUi.InkSoft;
         resultRetryButton.SetLabel("再来一局");
         resultBackButton.SetLabel("回主菜单");
         resultMeta.text = "难度 · " + (battle.Difficulty != null ? battle.Difficulty.displayName : "未知");
+    }
+
+    private void ApplyResultIcon(string iconName)
+    {
+        if (resultIcon == null) return;
+        resultIcon.sprite = FlatUi.Icon(iconName);
+        resultIcon.enabled = resultIcon.sprite != null;
     }
 
     private void OnResultRetry()

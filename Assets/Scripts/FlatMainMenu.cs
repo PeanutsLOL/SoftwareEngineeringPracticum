@@ -4,9 +4,10 @@ using UnityEngine.UI;
 using System.Globalization;
 
 /// <summary>
-/// Runtime-built main menu in the reference's flat green / grey language.
-/// The shop is gone: the primary action opens the difficulty picker, and the
-/// other two buttons stay inside the same flat modal canvas.
+/// Runtime-built main menu in the issue #5 flat medieval garrison language:
+/// deep forest ground, parchment lettering, aged copper trim, stone-tablet actions
+/// and heraldic emblems. The primary action opens the difficulty picker and the
+/// other two actions stay inside the same framed modal canvas.
 /// </summary>
 public class FlatMainMenu : MonoBehaviour
 {
@@ -32,27 +33,36 @@ public class FlatMainMenu : MonoBehaviour
         canvasGroup.alpha = 0f;
 
         RectTransform root = FlatUi.Stretch("Root", canvas.transform);
-        Image background = FlatUi.CreateImage(root, "GreenBackground", FlatUi.Green, false, true);
-        FlatUi.StretchFull(background.rectTransform);
+        FlatUi.CreateBackdrop(root, "GreenBackground");
 
-        Image frame = FlatUi.CreateImage(root, "Frame", new Color(1f, 1f, 1f, 0.07f), true, false);
-        FlatUi.PlaceCenter(frame.rectTransform, new Vector2(0f, -15f), new Vector2(1690f, 930f));
+        Image board = FlatUi.CreateFramedSurface(root, "Frame", new Vector2(0f, -5f), new Vector2(1720f, 950f),
+            FlatUi.ForestPanel, FlatUi.BronzeLine, true, false);
 
-        Text title = FlatUi.CreateText(root, "Title", "中世纪塔防", 150, FlatUi.Ink,
-            TextAnchor.MiddleCenter, new Vector2(0f, 315f), new Vector2(1500f, 230f));
+        FlatUi.CreateIcon(board.transform, "Crest", "watchtower", new Vector2(0f, 376f), new Vector2(132f, 132f));
+        FlatUi.CreateIcon(board.transform, "LeftStandard", "battle_flag", new Vector2(-590f, 145f), new Vector2(190f, 190f),
+            new Color(1f, 1f, 1f, 0.92f));
+        FlatUi.CreateIcon(board.transform, "RightStandard", "skull_banner", new Vector2(590f, 145f), new Vector2(190f, 190f),
+            new Color(1f, 1f, 1f, 0.92f));
+        FlatUi.CreateText(board.transform, "Eyebrow", "王 城 军 务  ·  守 城 录", 26, FlatUi.Gold,
+            TextAnchor.MiddleCenter, new Vector2(0f, 302f), new Vector2(980f, 36f));
+        Text title = FlatUi.CreateText(board.transform, "Title", "中世纪塔防", 142, FlatUi.Ink,
+            TextAnchor.MiddleCenter, new Vector2(0f, 180f), new Vector2(1300f, 190f));
         title.fontStyle = FontStyle.Normal;
+        FlatUi.CreateOrnament(board.transform, "TitleRule", new Vector2(0f, 72f), 460f, 36f, FlatUi.Gold);
 
-        FlatUi.CreateButton(root, "StartButton", "开始游戏", new Vector2(0f, 75f), new Vector2(620f, 164f), 68,
+        FlatUi.CreateButton(board.transform, "StartButton", "开始游戏", new Vector2(0f, -28f), new Vector2(640f, 154f), 60,
             FlatButtonStyle.Primary, OnStartClicked);
-        FlatUi.CreateButton(root, "SettingsButton", "设置", new Vector2(-172f, -115f), new Vector2(310f, 136f), 48,
+        FlatUi.CreateButton(board.transform, "SettingsButton", "设置", new Vector2(-172f, -190f), new Vector2(312f, 110f), 44,
             FlatButtonStyle.Secondary, () => OpenModal("settings"));
-        FlatUi.CreateButton(root, "CodexButton", "图鉴", new Vector2(172f, -115f), new Vector2(310f, 136f), 48,
+        FlatUi.CreateButton(board.transform, "CodexButton", "图鉴", new Vector2(172f, -190f), new Vector2(312f, 110f), 44,
             FlatButtonStyle.Secondary, () => OpenModal("codex"));
 
-        footerLeft = FlatUi.CreateText(root, "FooterLeft", "部署英雄 · 布置防线 · 撑过敌潮", 24, FlatUi.InkMuted,
-            TextAnchor.MiddleLeft, new Vector2(-425f, -415f), new Vector2(760f, 44f));
-        footerRight = FlatUi.CreateText(root, "FooterRight", "简单 · 正常 · 困难 · 无尽", 24, FlatUi.InkMuted,
-            TextAnchor.MiddleRight, new Vector2(425f, -415f), new Vector2(760f, 44f));
+        FlatUi.CreateOrnament(board.transform, "FooterRule", new Vector2(0f, -352f), 300f, 24f,
+            new Color(FlatUi.BronzeLine.r, FlatUi.BronzeLine.g, FlatUi.BronzeLine.b, 0.9f));
+        footerLeft = FlatUi.CreateText(board.transform, "FooterLeft", "部署英雄 · 布置防线 · 撑过敌潮", 24, FlatUi.InkMuted,
+            TextAnchor.MiddleLeft, new Vector2(-425f, -410f), new Vector2(760f, 44f));
+        footerRight = FlatUi.CreateText(board.transform, "FooterRight", "简单 · 正常 · 困难 · 无尽", 24, FlatUi.InkMuted,
+            TextAnchor.MiddleRight, new Vector2(425f, -410f), new Vector2(760f, 44f));
 
         modalRoot = FlatUi.Stretch("ModalRoot", canvas.transform);
         modalRoot.gameObject.SetActive(false);
@@ -101,8 +111,9 @@ public class FlatMainMenu : MonoBehaviour
         for (int i = modalRoot.childCount - 1; i >= 0; i--)
             Destroy(modalRoot.GetChild(i).gameObject);
 
-        FlatUi.CreateFullDim(modalRoot, "Dim", new Color(0.055f, 0.09f, 0.07f, 0.78f));
-        Image panel = FlatUi.CreateSurface(modalRoot, "Panel", Vector2.zero, new Vector2(1460f, 880f), FlatUi.GreenDeep);
+        FlatUi.CreateFullDim(modalRoot, "Dim", new Color(0.018f, 0.034f, 0.025f, 0.86f));
+        Image panel = FlatUi.CreateFramedSurface(modalRoot, "Panel", Vector2.zero, new Vector2(1460f, 880f),
+            FlatUi.ForestPanel, FlatUi.Gold, true, true);
 
         if (currentPage == "settings")
             BuildSettings(panel.transform);
@@ -112,11 +123,14 @@ public class FlatMainMenu : MonoBehaviour
 
     private void BuildModalHeader(Transform panel, string titleText, string subtitleText = null)
     {
+        FlatUi.CreateIcon(panel, "HeaderEmblem", currentPage == "settings" ? "watchtower" : "battle_flag",
+            new Vector2(-672f, 350f), new Vector2(88f, 88f));
         FlatUi.CreateText(panel, "ModalTitle", titleText, 64, FlatUi.Ink,
-            TextAnchor.MiddleLeft, new Vector2(-280f, 342f), new Vector2(680f, 90f));
+            TextAnchor.MiddleLeft, new Vector2(-280f, 350f), new Vector2(680f, 86f));
+        FlatUi.CreateOrnament(panel, "HeaderRule", new Vector2(-365f, 294f), 250f, 22f, FlatUi.Gold);
         if (!string.IsNullOrEmpty(subtitleText))
             FlatUi.CreateText(panel, "ModalSubtitle", subtitleText, 26, FlatUi.InkSoft,
-                TextAnchor.MiddleLeft, new Vector2(-120f, 276f), new Vector2(1000f, 44f));
+                TextAnchor.MiddleLeft, new Vector2(-120f, 252f), new Vector2(1000f, 44f));
         FlatUi.CreateButton(panel, "CloseButton", "关闭", new Vector2(580f, -384f), new Vector2(210f, 58f), 30,
             FlatButtonStyle.Secondary, CloseModal);
     }
@@ -125,11 +139,12 @@ public class FlatMainMenu : MonoBehaviour
     {
         BuildModalHeader(panel, "设置", "调整到最适合你的操作手感。设置会自动保存。");
 
-        Image card = FlatUi.CreateSurface(panel, "SettingsCard", new Vector2(0f, -18f), new Vector2(1080f, 420f), FlatUi.GreenDock);
+        Image card = FlatUi.CreateFramedSurface(panel, "SettingsCard", new Vector2(0f, -30f), new Vector2(1080f, 420f),
+            FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
 
         FlatUi.CreateText(card.transform, "VolumeTitle", "主音量", 40, FlatUi.Ink,
             TextAnchor.MiddleLeft, new Vector2(-240f, 125f), new Vector2(420f, 62f));
-        Text volumeValue = FlatUi.CreateText(card.transform, "VolumeValue", Mathf.RoundToInt(GameSettings.MasterVolume * 100f) + "%", 32, FlatUi.InkSoft,
+        Text volumeValue = FlatUi.CreateText(card.transform, "VolumeValue", Mathf.RoundToInt(GameSettings.MasterVolume * 100f) + "%", 32, FlatUi.GoldBright,
             TextAnchor.MiddleRight, new Vector2(380f, 125f), new Vector2(160f, 56f));
         FlatUi.CreateSlider(card.transform, "VolumeSlider", new Vector2(0f, 70f), new Vector2(900f, 58f), 0f, 1f, GameSettings.MasterVolume,
             value =>
@@ -141,7 +156,7 @@ public class FlatMainMenu : MonoBehaviour
 
         FlatUi.CreateText(card.transform, "SensitivityTitle", "视角灵敏度", 40, FlatUi.Ink,
             TextAnchor.MiddleLeft, new Vector2(-240f, -12f), new Vector2(420f, 62f));
-        Text sensitivityValue = FlatUi.CreateText(card.transform, "SensitivityValue", GameSettings.CameraSensitivity.ToString("0.00") + "×", 32, FlatUi.InkSoft,
+        Text sensitivityValue = FlatUi.CreateText(card.transform, "SensitivityValue", GameSettings.CameraSensitivity.ToString("0.00") + "×", 32, FlatUi.GoldBright,
             TextAnchor.MiddleRight, new Vector2(380f, -12f), new Vector2(160f, 56f));
         FlatUi.CreateSlider(card.transform, "SensitivitySlider", new Vector2(0f, -68f), new Vector2(900f, 58f), 0.35f, 2f, GameSettings.CameraSensitivity,
             value =>
@@ -200,17 +215,18 @@ public class FlatMainMenu : MonoBehaviour
             int column = i % 2;
             int row = i / 2;
             Vector2 position = new Vector2(column == 0 ? -325f : 325f, 110f - row * 172f);
-            Image card = FlatUi.CreateSurface(panel, "HeroCard" + i, position, new Vector2(630f, 170f), FlatUi.GreenDock, false);
+            Image card = FlatUi.CreateFramedSurface(panel, "HeroCard" + i, position, new Vector2(630f, 170f),
+                FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
 
             Color accent = hero.accent.a > 0.01f ? hero.accent : FlatUi.InkSoft;
-            Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-257f, 0f), new Vector2(78f, 78f),
-                new Color(accent.r, accent.g, accent.b, 0.24f), false);
+            Image chip = FlatUi.CreateFramedSurface(card.transform, "GlyphChip", new Vector2(-257f, 0f), new Vector2(78f, 78f),
+                FlatUi.ForestSlot, new Color(accent.r, accent.g, accent.b, 0.9f), false, false);
             FlatUi.CreateText(chip.transform, "Glyph", string.IsNullOrEmpty(hero.glyph) ? hero.displayName.Substring(0, 1) : hero.glyph,
-                40, FlatUi.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(74f, 70f));
+                40, Color.Lerp(accent, FlatUi.Ink, 0.28f), TextAnchor.MiddleCenter, Vector2.zero, new Vector2(74f, 70f));
 
             FlatUi.CreateText(card.transform, "Name", hero.displayName, 29, FlatUi.Ink, TextAnchor.MiddleLeft,
                 new Vector2(-5f, 48f), new Vector2(390f, 40f));
-            FlatUi.CreateText(card.transform, "Tagline", hero.tagline, 20, accent, TextAnchor.MiddleRight,
+            FlatUi.CreateText(card.transform, "Tagline", hero.tagline, 20, Color.Lerp(accent, FlatUi.Ink, 0.35f), TextAnchor.MiddleRight,
                 new Vector2(235f, 48f), new Vector2(140f, 34f));
             string school = hero.kind == HeroKind.Mage ? "法术输出"
                 : hero.kind == HeroKind.Cleric ? "治疗" : "物理输出";
@@ -246,13 +262,14 @@ public class FlatMainMenu : MonoBehaviour
             int column = i % 2;
             int row = i / 2;
             Vector2 position = new Vector2(column == 0 ? -325f : 325f, 110f - row * 172f);
-            Image card = FlatUi.CreateSurface(panel, "EnemyCard" + i, position, new Vector2(630f, 170f), FlatUi.GreenDock, false);
+            Image card = FlatUi.CreateFramedSurface(panel, "EnemyCard" + i, position, new Vector2(630f, 170f),
+                FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
 
-            Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-257f, 0f), new Vector2(78f, 78f),
-                new Color(FlatUi.Gold.r, FlatUi.Gold.g, FlatUi.Gold.b, 0.22f), false);
+            Image chip = FlatUi.CreateFramedSurface(card.transform, "GlyphChip", new Vector2(-257f, 0f), new Vector2(78f, 78f),
+                FlatUi.ForestSlot, FlatUi.Gold, false, false);
             string glyph = string.IsNullOrEmpty(enemy.glyph)
                 ? enemy.displayName.Substring(0, 1) : enemy.glyph;
-            FlatUi.CreateText(chip.transform, "Glyph", glyph, 38, FlatUi.Ink,
+            FlatUi.CreateText(chip.transform, "Glyph", glyph, 38, FlatUi.GoldBright,
                 TextAnchor.MiddleCenter, Vector2.zero, new Vector2(74f, 70f));
 
             FlatUi.CreateText(card.transform, "Name", enemy.displayName, 29, FlatUi.Ink,
@@ -294,13 +311,14 @@ public class FlatMainMenu : MonoBehaviour
             int row = i / 3;
             float x = column == 0 ? -428f : column == 1 ? 0f : 428f;
             Vector2 position = new Vector2(x, 147f - row * 102f);
-            Image card = FlatUi.CreateSurface(panel, "OrderCard" + i, position, new Vector2(408f, 96f), FlatUi.GreenDock, false);
+            Image card = FlatUi.CreateFramedSurface(panel, "OrderCard" + i, position, new Vector2(408f, 96f),
+                FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
 
             Color accent = order.accent.a > 0.01f ? order.accent : FlatUi.Gold;
-            Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-158f, 0f), new Vector2(64f, 64f),
-                new Color(accent.r, accent.g, accent.b, 0.22f), false);
+            Image chip = FlatUi.CreateFramedSurface(card.transform, "GlyphChip", new Vector2(-158f, 0f), new Vector2(64f, 64f),
+                FlatUi.ForestSlot, new Color(accent.r, accent.g, accent.b, 0.9f), false, false);
             FlatUi.CreateText(chip.transform, "Glyph", string.IsNullOrEmpty(order.glyph) ? "令" : order.glyph,
-                31, FlatUi.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(60f, 58f));
+                31, Color.Lerp(accent, FlatUi.Ink, 0.3f), TextAnchor.MiddleCenter, Vector2.zero, new Vector2(60f, 58f));
             FlatUi.CreateText(card.transform, "Name", order.displayName, 24, FlatUi.Ink,
                 TextAnchor.MiddleLeft, new Vector2(24f, 21f), new Vector2(284f, 30f));
             FlatUi.CreateText(card.transform, "Description", order.description, 16, FlatUi.InkSoft,
@@ -337,8 +355,8 @@ public class FlatMainMenu : MonoBehaviour
             "军饷 ¥" + content.rockfallCost, "本场 " + content.rockfallUsesPerBattle + " 次 · 仅战斗中使用",
             rockDescription, "点技能按钮，再点地面释放；右键 / Esc 可取消瞄准。", new Vector2(323f, 65f));
 
-        Image help = FlatUi.CreateSurface(panel, "SkillHelpCard", new Vector2(0f, -206f), new Vector2(1280f, 200f),
-            FlatUi.GreenDock, false);
+        Image help = FlatUi.CreateFramedSurface(panel, "SkillHelpCard", new Vector2(0f, -206f), new Vector2(1280f, 200f),
+            FlatUi.ForestSlot, FlatUi.BronzeLine, false, false);
         FlatUi.CreateText(help.transform, "HelpTitle", "操作提示", 26, FlatUi.Ink, TextAnchor.MiddleLeft,
             new Vector2(-360f, 70f), new Vector2(500f, 32f));
         string[] hints =
@@ -358,11 +376,12 @@ public class FlatMainMenu : MonoBehaviour
     private void BuildSkillCard(Transform panel, string cardName, string glyph, string title, Color accent,
         string costText, string limitText, string description, string hint, Vector2 position)
     {
-        Image card = FlatUi.CreateSurface(panel, cardName, position, new Vector2(630f, 260f), FlatUi.GreenDock, false);
+        Image card = FlatUi.CreateFramedSurface(panel, cardName, position, new Vector2(630f, 260f),
+            FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
         FlatUi.CreateSurface(card.transform, "Accent", new Vector2(0f, 126f), new Vector2(180f, 4f), accent, false);
-        Image chip = FlatUi.CreateSurface(card.transform, "GlyphChip", new Vector2(-256f, 40f), new Vector2(74f, 74f),
-            new Color(accent.r, accent.g, accent.b, 0.22f), false);
-        FlatUi.CreateText(chip.transform, "Glyph", glyph, 34, FlatUi.Ink, TextAnchor.MiddleCenter,
+        Image chip = FlatUi.CreateFramedSurface(card.transform, "GlyphChip", new Vector2(-256f, 40f), new Vector2(74f, 74f),
+            FlatUi.ForestSlot, new Color(accent.r, accent.g, accent.b, 0.9f), false, false);
+        FlatUi.CreateText(chip.transform, "Glyph", glyph, 34, Color.Lerp(accent, FlatUi.Ink, 0.25f), TextAnchor.MiddleCenter,
             Vector2.zero, new Vector2(70f, 66f));
         FlatUi.CreateText(card.transform, "Name", title, 34, FlatUi.Ink, TextAnchor.MiddleLeft,
             new Vector2(-60f, 78f), new Vector2(300f, 44f));
@@ -378,7 +397,8 @@ public class FlatMainMenu : MonoBehaviour
 
     private void BuildRulesCodex(Transform panel)
     {
-        Image card = FlatUi.CreateSurface(panel, "RulesCard", new Vector2(0f, -55f), new Vector2(1280f, 510f), FlatUi.GreenDock, false);
+        Image card = FlatUi.CreateFramedSurface(panel, "RulesCard", new Vector2(0f, -55f), new Vector2(1280f, 510f),
+            FlatUi.ForestRaised, FlatUi.BronzeLine, false, false);
         string[] lines = BuildRuleLines();
         float top = 210f;
         for (int i = 0; i < lines.Length; i++)
@@ -389,7 +409,7 @@ public class FlatMainMenu : MonoBehaviour
             float h = lineCount > 1 ? 56f : 30f;
             Image rowCard = FlatUi.CreateSurface(card.transform, "RuleCard" + i,
                 new Vector2(0f, top - h * 0.5f), new Vector2(1210f, h),
-                new Color(1f, 1f, 1f, 0.035f), false);
+                new Color(0.02f, 0.05f, 0.035f, 0.42f), false);
             FlatUi.CreateText(rowCard.transform, "Rule" + i, lines[i], 18, FlatUi.InkSoft,
                 TextAnchor.UpperLeft, Vector2.zero, new Vector2(1160f, h - 2f), true);
             top -= h + 4f;

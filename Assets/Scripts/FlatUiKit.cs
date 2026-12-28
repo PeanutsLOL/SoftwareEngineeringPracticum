@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-/// <summary>Visual styles used by the flat medieval tower-defense interface.</summary>
+/// <summary>Visual styles used by the flat medieval garrison interface.</summary>
 public enum FlatButtonStyle
 {
     Primary,
@@ -21,6 +22,7 @@ public class FlatButtonView : MonoBehaviour
     public Button button;
     public Text label;
     public Image background;
+    public FlatButtonStyle style = FlatButtonStyle.Secondary;
 
     public void SetLabel(string value)
     {
@@ -30,43 +32,67 @@ public class FlatButtonView : MonoBehaviour
 
     public void SetStyle(FlatButtonStyle style)
     {
+        this.style = style;
         FlatUi.ApplyButtonStyle(this, style);
     }
 
     public void SetInteractable(bool interactable)
     {
         if (button != null)
+        {
             button.interactable = interactable;
+            FlatUi.ApplyButtonStyle(this, style);
+        }
     }
 }
 
 /// <summary>
-/// Shared runtime UGUI factory for the flat green / grey interface. All screens are assembled
-/// at runtime so the menu scenes and the battle HUD stay in one visual language.
+/// Shared runtime UGUI factory for the issue #5 "flat medieval garrison" theme:
+/// deep forest green ground, warm parchment ink, aged copper-gold trim, carved stone tablets
+/// and a small set of heraldic emblems. All screens are assembled at runtime so the menu
+/// scenes and the battle HUD stay in one visual language.
 /// </summary>
 public static class FlatUi
 {
-    public static readonly Color Green = Hex("3F6B4F");
-    public static readonly Color GreenDeep = Hex("294435");
-    public static readonly Color GreenPanel = Hex("2D4B3A");
-    public static readonly Color GreenDock = Hex("263F32");
-    public static readonly Color Ink = Hex("F3F1EA");
-    public static readonly Color InkSoft = Hex("CED9D0");
-    public static readonly Color InkMuted = Hex("AFC1B3");
-    public static readonly Color DarkInk = Hex("1E2520");
-    public static readonly Color DarkSoft = Hex("35453A");
-    public static readonly Color LightButton = Hex("A7ABA8");
-    public static readonly Color LightButtonHi = Hex("BCC0BD");
-    public static readonly Color LightButtonPressed = Hex("828783");
-    public static readonly Color DarkButton = Hex("66766E");
-    public static readonly Color DarkButtonHi = Hex("7B8C82");
-    public static readonly Color DarkButtonPressed = Hex("52635A");
-    public static readonly Color DisabledButton = Hex("596860");
-    public static readonly Color Gold = Hex("E4CD8B");
-    public static readonly Color Dim = new Color(0.055f, 0.1f, 0.075f, 0.8f);
+    // ---- Core palette (also documented in docs/UI视觉规范.md) ----------------------------
+    public static readonly Color Forest = Hex("13261D");
+    public static readonly Color ForestDeep = Hex("0C1A13");
+    public static readonly Color ForestPanel = Hex("1A3327");
+    public static readonly Color ForestRaised = Hex("244435");
+    public static readonly Color ForestSlot = Hex("10241A");
+    public static readonly Color Ink = Hex("F4E8CC");
+    public static readonly Color InkSoft = Hex("D8C8A6");
+    public static readonly Color InkMuted = Hex("B9AB8E");
+    public static readonly Color InkDim = Hex("817963");
+    public static readonly Color DarkInk = Hex("1E251C");
+    public static readonly Color DarkSoft = Hex("4A4433");
+    public static readonly Color Gold = Hex("D1A35F");
+    public static readonly Color GoldBright = Hex("ECC888");
+    public static readonly Color Copper = Hex("9B6E41");
+    public static readonly Color BronzeLine = Hex("886944");
+    public static readonly Color Danger = Hex("E3836D");
+    public static readonly Color DangerSoft = Hex("F1B6A5");
+    public static readonly Color DangerDark = Hex("7B4035");
+    public static readonly Color Heal = Hex("8EC69B");
+    public static readonly Color Shield = Hex("7FAFD0");
+    public static readonly Color Dim = new Color(0.024f, 0.047f, 0.035f, 0.86f);
+
+    // Legacy aliases kept so existing screens/tests keep compiling while sharing the new palette.
+    public static readonly Color Green = Hex("13261D");
+    public static readonly Color GreenDeep = Hex("1A3327");
+    public static readonly Color GreenPanel = Hex("244435");
+    public static readonly Color GreenDock = Hex("1A3327");
+    public static readonly Color LightButton = Hex("D6C49E");
+    public static readonly Color LightButtonHi = Hex("EAD9B6");
+    public static readonly Color LightButtonPressed = Hex("B9A37A");
+    public static readonly Color DarkButton = Hex("2C4F3E");
+    public static readonly Color DarkButtonHi = Hex("3B6651");
+    public static readonly Color DarkButtonPressed = Hex("1F3A2D");
+    public static readonly Color DisabledButton = Hex("566150");
 
     private static Font cachedFont;
     private static Sprite cachedRoundedSprite;
+    private static readonly Dictionary<string, Sprite> cachedThemeSprites = new Dictionary<string, Sprite>();
 
     public static Font Font
     {
@@ -102,6 +128,42 @@ public static class FlatUi
                 cachedRoundedSprite = CreateRoundedSprite();
             return cachedRoundedSprite;
         }
+    }
+
+    // ---- Theme resources: generated heraldic emblems and carved stone/panel pieces ---------
+
+    public static Sprite BackdropSprite { get { return ThemeSprite("ui_backdrop", false, 0f); } }
+    public static Sprite ParchmentSprite { get { return ThemeSprite("ui_parchment_card", true, 20f); } }
+    public static Sprite StonePrimarySprite { get { return ThemeSprite("ui_stone_primary", true, 20f); } }
+    public static Sprite StoneSecondarySprite { get { return ThemeSprite("ui_stone_secondary", true, 20f); } }
+    public static Sprite FrameLineSprite { get { return ThemeSprite("ui_frame_line", true, 20f); } }
+    public static Sprite FrameOrnateSprite { get { return ThemeSprite("ui_frame_ornate", true, 20f); } }
+    public static Sprite OrnamentSprite { get { return ThemeSprite("ui_ornament", false, 0f); } }
+
+    /// <summary>Loads a heraldic emblem by short name, e.g. "money_pouch", "skull_banner", "war_horn".</summary>
+    public static Sprite Icon(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+            return null;
+        return ThemeSprite(name.StartsWith("icon_") ? name : "icon_" + name, false, 0f);
+    }
+
+    private static Sprite ThemeSprite(string resourceName, bool sliced, float border)
+    {
+        Sprite cached;
+        if (cachedThemeSprites.TryGetValue(resourceName, out cached) && cached != null)
+            return cached;
+        Texture2D texture = Resources.Load<Texture2D>("UI/Theme/" + resourceName);
+        if (texture == null)
+            return null;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
+            new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+            sliced ? new Vector4(border, border, border, border) : Vector4.zero);
+        sprite.name = resourceName + "_Sprite";
+        cachedThemeSprites[resourceName] = sprite;
+        return sprite;
     }
 
     public static void EnsureEventSystem()
@@ -232,6 +294,70 @@ public static class FlatUi
         return image;
     }
 
+    /// <summary>Rounded flat surface plus a copper/gold nine-slice frame (medieval panel base).</summary>
+    public static Image CreateFramedSurface(Transform parent, string name, Vector2 position, Vector2 size,
+        Color fillColor, Color? frameColor = null, bool ornate = false, bool raycast = false)
+    {
+        Image surface = CreateSurface(parent, name, position, size, fillColor, raycast);
+        AddFrame(surface.rectTransform, frameColor ?? BronzeLine, ornate);
+        return surface;
+    }
+
+    /// <summary>Adds a tintable, non-interactive nine-slice border on top of a panel background.</summary>
+    public static Image AddFrame(RectTransform parent, Color color, bool ornate = false)
+    {
+        Sprite sprite = ornate ? FrameOrnateSprite : FrameLineSprite;
+        if (parent == null || sprite == null)
+            return null;
+        Image frame = CreateImage(parent, ornate ? "OrnateFrame" : "Frame", color, false, false);
+        frame.sprite = sprite;
+        frame.type = Image.Type.Sliced;
+        frame.fillCenter = false;
+        frame.pixelsPerUnitMultiplier = 1f;
+        StretchFull(frame.rectTransform);
+        frame.rectTransform.SetAsLastSibling();
+        return frame;
+    }
+
+    /// <summary>Stretch the forest-green backdrop sprite across the root canvas.</summary>
+    public static Image CreateBackdrop(Transform parent, string name = "GreenBackground")
+    {
+        Image background = CreateImage(parent, name, Color.white, false, true);
+        Sprite sprite = BackdropSprite;
+        if (sprite != null)
+            background.sprite = sprite;
+        else
+            background.color = Forest;
+        StretchFull(background.rectTransform);
+        return background;
+    }
+
+    /// <summary>Creates a heraldic emblem Image (generated locally, 128 px source) at a fixed size.</summary>
+    public static Image CreateIcon(Transform parent, string name, string iconName, Vector2 position,
+        Vector2 size, Color? tint = null)
+    {
+        Image image = CreateImage(parent, name, tint ?? Color.white, false, false);
+        image.sprite = Icon(iconName);
+        image.preserveAspect = true;
+        PlaceCenter(image.rectTransform, position, size);
+        if (image.sprite == null)
+            image.enabled = false;
+        return image;
+    }
+
+    /// <summary>Horizontal gold filigree: rule — diamond — rule.</summary>
+    public static Image CreateOrnament(Transform parent, string name, Vector2 position, float width, float height,
+        Color? color = null)
+    {
+        Image image = CreateImage(parent, name, color ?? Gold, false, false);
+        image.sprite = OrnamentSprite;
+        image.preserveAspect = true;
+        PlaceCenter(image.rectTransform, position, new Vector2(width, height));
+        if (image.sprite == null)
+            image.enabled = false;
+        return image;
+    }
+
     public static Image CreateFullDim(Transform parent, string name, Color? color = null)
     {
         RectTransform rect = Stretch(name, parent);
@@ -328,6 +454,7 @@ public static class FlatUi
         view.button = button;
         view.label = text;
         view.background = image;
+        view.style = style;
         ApplyButtonStyle(view, style);
 
         if (onClick != null)
@@ -351,7 +478,7 @@ public static class FlatUi
         RectTransform root = CreateRect(name, parent);
         PlaceCenter(root, position, size);
 
-        Image bg = CreateImage(root, "Background", Hex("5D7266"), true, true);
+        Image bg = CreateImage(root, "Background", Hex("0D1E15"), true, true);
         RectTransform bgRect = bg.rectTransform;
         bgRect.anchorMin = new Vector2(0f, 0.5f);
         bgRect.anchorMax = new Vector2(1f, 0.5f);
@@ -365,7 +492,7 @@ public static class FlatUi
         fillArea.offsetMin = new Vector2(4f, -6f);
         fillArea.offsetMax = new Vector2(-4f, 6f);
 
-        Image fill = CreateImage(fillArea, "Fill", InkSoft, true, false);
+        Image fill = CreateImage(fillArea, "Fill", Gold, true, false);
         fill.rectTransform.anchorMin = Vector2.zero;
         fill.rectTransform.anchorMax = Vector2.one;
         fill.rectTransform.offsetMin = new Vector2(0f, 0f);
@@ -377,7 +504,7 @@ public static class FlatUi
         handleArea.offsetMin = new Vector2(14f, 0f);
         handleArea.offsetMax = new Vector2(-14f, 0f);
 
-        Image handle = CreateImage(handleArea, "Handle", Ink, true, true);
+        Image handle = CreateImage(handleArea, "Handle", GoldBright, true, true);
         handle.rectTransform.anchorMin = new Vector2(0f, 0f);
         handle.rectTransform.anchorMax = new Vector2(0f, 1f);
         handle.rectTransform.sizeDelta = new Vector2(32f, 0f);
@@ -390,10 +517,10 @@ public static class FlatUi
         slider.transition = Selectable.Transition.ColorTint;
         ColorBlock colors = slider.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = Hex("E1E5DF");
-        colors.pressedColor = Hex("BEC8BE");
+        colors.highlightedColor = Color.Lerp(Color.white, GoldBright, 0.35f);
+        colors.pressedColor = Hex("C39A5C");
         colors.selectedColor = Color.white;
-        colors.disabledColor = Hex("6A766D");
+        colors.disabledColor = Hex("5F6658");
         colors.colorMultiplier = 1f;
         colors.fadeDuration = 0.06f;
         slider.colors = colors;
@@ -414,27 +541,27 @@ public static class FlatUi
         switch (style)
         {
             case FlatButtonStyle.Primary:
-                colors.normalColor = LightButton;
-                colors.highlightedColor = LightButtonHi;
-                colors.pressedColor = LightButtonPressed;
-                colors.selectedColor = LightButton;
-                colors.disabledColor = Hex("6E7D75");
+                colors.normalColor = Color.white;
+                colors.highlightedColor = new Color(1.08f, 1.04f, 0.95f, 1f);
+                colors.pressedColor = new Color(0.82f, 0.78f, 0.69f, 1f);
+                colors.selectedColor = Color.white;
+                colors.disabledColor = new Color(0.50f, 0.51f, 0.47f, 0.72f);
                 colors.colorMultiplier = 1f;
                 break;
             case FlatButtonStyle.Ghost:
                 colors.normalColor = new Color(1f, 1f, 1f, 0f);
-                colors.highlightedColor = new Color(1f, 1f, 1f, 0.09f);
-                colors.pressedColor = new Color(1f, 1f, 1f, 0.16f);
+                colors.highlightedColor = new Color(GoldBright.r, GoldBright.g, GoldBright.b, 0.14f);
+                colors.pressedColor = new Color(Gold.r, Gold.g, Gold.b, 0.22f);
                 colors.selectedColor = new Color(1f, 1f, 1f, 0f);
                 colors.disabledColor = new Color(1f, 1f, 1f, 0f);
                 colors.colorMultiplier = 1f;
                 break;
             default:
-                colors.normalColor = DarkButton;
-                colors.highlightedColor = DarkButtonHi;
-                colors.pressedColor = DarkButtonPressed;
-                colors.selectedColor = DarkButton;
-                colors.disabledColor = DisabledButton;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = new Color(1.10f, 1.07f, 0.99f, 1f);
+                colors.pressedColor = new Color(0.82f, 0.82f, 0.78f, 1f);
+                colors.selectedColor = Color.white;
+                colors.disabledColor = new Color(0.53f, 0.54f, 0.50f, 0.74f);
                 colors.colorMultiplier = 1f;
                 break;
         }
@@ -446,9 +573,26 @@ public static class FlatUi
     {
         if (view == null || view.button == null)
             return;
+        view.style = style;
         view.button.colors = ColorsForStyle(style);
+        if (view.background != null)
+        {
+            Sprite sprite = style == FlatButtonStyle.Primary ? StonePrimarySprite
+                : style == FlatButtonStyle.Secondary ? StoneSecondarySprite
+                : RoundedSprite;
+            if (sprite != null)
+                view.background.sprite = sprite;
+            view.background.type = Image.Type.Sliced;
+            view.background.fillCenter = true;
+            view.background.pixelsPerUnitMultiplier = 1f;
+        }
         if (view.label != null)
-            view.label.color = style == FlatButtonStyle.Primary ? DarkInk : Ink;
+        {
+            if (!view.button.interactable)
+                view.label.color = style == FlatButtonStyle.Primary ? new Color(DarkInk.r, DarkInk.g, DarkInk.b, 0.62f) : InkMuted;
+            else
+                view.label.color = style == FlatButtonStyle.Primary ? DarkInk : style == FlatButtonStyle.Ghost ? InkSoft : Ink;
+        }
     }
 
     private static Sprite CreateRoundedSprite()
